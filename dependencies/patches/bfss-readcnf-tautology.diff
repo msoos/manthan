@@ -1,0 +1,48 @@
+diff --git a/src/readCnf.cpp b/src/readCnf.cpp
+index 8693586..9d22a7f 100644
+--- a/src/readCnf.cpp
++++ b/src/readCnf.cpp
+@@ -9,6 +9,7 @@
+ #include <map>
+ #include <queue>
+ #include <algorithm>
++#include <algorithm>
+ #include <boost/range/adaptor/reversed.hpp>
+ 
+ using namespace std;
+@@ -222,19 +223,28 @@ void readQdimacsFile(const char * qdFileName) {
+ 	depFound.resize(numVars+1, false);
+ 
+ 	// Clauses
++	// gate detection assumes clean clauses: drop duplicate literals and tautologies,
++	// e.g. (5 -2 2),(-5 2 -2) were matched as 5 = XOR(2,-2) = 1
+ 	for (int i = 0; i < numClauses ; i++) {
+ 		vector<int> tempClause;
++		bool taut = false;
+ 		fscanf(qdFPtr, "%d", &tmpVar);
+ 		while (tmpVar != 0) {
+-			tempClause.push_back(tmpVar);
+-			if(tmpVar > 0) { // pos
+-				existsAsPos[tmpVar].insert(i);
+-			}
+-			else { // neg
+-				existsAsNeg[-tmpVar].insert(i);
+-			}
++			if (find(tempClause.begin(), tempClause.end(), -tmpVar) != tempClause.end())
++				taut = true;
++			if (find(tempClause.begin(), tempClause.end(), tmpVar) == tempClause.end())
++				tempClause.push_back(tmpVar);
+ 			fscanf(qdFPtr, "%d", &tmpVar);
+ 		}
++		if (taut)
++			continue;
++		const int clauseNum = allClauses.size();
++		for (int lit : tempClause) {
++			if (lit > 0)
++				existsAsPos[lit].insert(clauseNum);
++			else
++				existsAsNeg[-lit].insert(clauseNum);
++		}
+ 		if(!tempClause.empty()) {
+ 			allClauses.push_back(tempClause);
+ 			tseitinClauses.push_back(false);

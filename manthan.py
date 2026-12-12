@@ -134,6 +134,40 @@ def _non_selfsub_fallback_candidates(YvarOrder, Unates, UniqueVars, selfsub_wire
     return out
 
 
+
+def _unique_in_child(qdimacs_list, Xvar, Yvar, dg, Unates):
+    # avy/minisat abort() on some inputs (proof validation asserts): a crash must not take manthan down
+    import pickle
+    sys.stdout.flush()
+    rfd, wfd = os.pipe()
+    pid = os.fork()
+    if pid == 0:
+        os.close(rfd)
+        try:
+            res = unique_function(qdimacs_list, Xvar, Yvar, dg, Unates)
+            data = pickle.dumps(("ok", res[0], res[1], dg))
+        except MemoryError:
+            data = pickle.dumps(("err", "MemoryError"))
+        with os.fdopen(wfd, "wb") as w:
+            w.write(data)
+        sys.stdout.flush()
+        os._exit(0)
+    os.close(wfd)
+    with os.fdopen(rfd, "rb") as r:
+        data = r.read()
+    _, status = os.waitpid(pid, 0)
+    if data and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0:
+        res = pickle.loads(data)
+        if res[0] == "ok":
+            return res[1], res[2], res[3]
+        reason = res[1]
+    elif os.WIFSIGNALED(status):
+        reason = "crashed with signal %d" % os.WTERMSIG(status)
+    else:
+        reason = "exit status %d" % os.WEXITSTATUS(status)
+    cprint("c [manthan] unique extraction failed (%s), continuing without unique definitions" % reason)
+    return [], "", nx.DiGraph()
+
 def manthan():
     cprint("c [manthan] parsing")
     start_time = time.time()
@@ -237,12 +271,7 @@ def manthan():
     if args.unique == 1:
         cprint("c [manthan] finding uniquely defined functions")
         start_t = time.time()
-        try:
-            UniqueVars, UniqueDef = unique_function(
-                qdimacs_list, Xvar, Yvar, dg, Unates)
-        except MemoryError:
-            cprint("c [manthan] unique extraction skipped due to MemoryError")
-            UniqueVars, UniqueDef = [], ""
+        UniqueVars, UniqueDef, dg = _unique_in_child(qdimacs_list, Xvar, Yvar, dg, Unates)
         cprint("c [manthan] count of uniquely defined variables", len(UniqueVars))
         if args.verbose >= 2:
             cprint("c [manthan] uniquely defined variables", UniqueVars)

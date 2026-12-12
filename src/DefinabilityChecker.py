@@ -23,7 +23,7 @@ class DefinabilityChecker:
     # Create on/off constraints/selectors for existential variables.
     self.on_selector_dict = {v: v + (2 * self.max_variable)
                              for v in existentials}
-    on = [[v, -self.on_selector_dict[v]] for v in existentials]
+    on = [[v, -self.on_selector_dict[v]] for v in existentials if v in variables]
     self.off_selector_dict = {v: v + (3 * self.max_variable)
                               for v in existentials}
     off = []
@@ -66,6 +66,8 @@ class DefinabilityChecker:
     # If that is the case, the interpolating solver throws a fit.
     logging.debug("Checking definability of {} in terms of {}.".format(
       defined_variable, defining_variables))
+    if defined_variable not in self.renaming:
+      return False, None  # in no clause: free, and its selectors were never given to the solver
     is_forced, forced_definition = self.checkForced(defined_variable)
     if is_forced:
       return True, forced_definition

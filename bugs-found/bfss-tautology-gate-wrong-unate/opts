@@ -1,0 +1,1 @@
+--seed 727396 --preprocess 1 --apply-unates 1 --selfsubthres 2 --gini 0.005 --startfn learn
