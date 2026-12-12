@@ -53,22 +53,28 @@ mkdir -p "$STATIC_DIR"
 echo "c building preprocess (bfss)"
 (
   cd "$DEPS_DIR/bfss"
+  for p in "$DEPS_DIR"/patches/bfss-*.diff; do
+    git apply --reverse --check "$p" 2>/dev/null || git apply "$p"
+  done
   if [ -f "CMakeLists.txt" ]; then
     rm -rf build
     mkdir -p build
     cd build
     cmake .. -DCMAKE_BUILD_TYPE=Release
-    cmake --build . -- -j8
+    cmake --build . -- -j"$(nproc)"
     cd ..
   elif [ -f "Makefile" ] || [ -f "makefile" ]; then
-    make -j8
+    make -C dependencies/abc -j"$(nproc)" libabc.a
+    make -j"$(nproc)" unate
   else
     echo "c bfss build files not found"
     exit 1
   fi
 
   bfss_bin=""
-  if [ -f "$DEPS_DIR/bfss/unate" ]; then
+  if [ -f "$DEPS_DIR/bfss/bin/unate" ]; then
+    bfss_bin="$DEPS_DIR/bfss/bin/unate"
+  elif [ -f "$DEPS_DIR/bfss/unate" ]; then
     bfss_bin="$DEPS_DIR/bfss/unate"
   elif [ -f "$DEPS_DIR/bfss/build/unate" ]; then
     bfss_bin="$DEPS_DIR/bfss/build/unate"
@@ -138,7 +144,7 @@ PY
   if [ -n "$PYBIND11_DIR" ]; then
     UNIQUE_BUILD_TARGET=itp
   fi
-  cmake --build build --target "$UNIQUE_BUILD_TARGET" -- -j2
+  cmake --build build --target "$UNIQUE_BUILD_TARGET" -- -j"$(nproc)"
   if [ "$UNIQUE_BUILD_TARGET" = "itp" ]; then
     ITP_DIR="$DEPS_DIR/unique/build/interpolatingsolver/src"
     ITP_SO="$(ls "$ITP_DIR"/itp.cpython-*.so 2>/dev/null | head -n 1 || true)"
@@ -161,10 +167,13 @@ PY
 echo "c building abc helpers"
 (
   cd "$DEPS_DIR/abc"
+  for p in "$DEPS_DIR"/patches/abc-*.diff; do
+    git apply --reverse --check "$p" 2>/dev/null || git apply "$p"
+  done
   make clean || true
   ABC_CXXFLAGS="${ABC_CXXFLAGS:-} -Wno-narrowing"
   ABC_CFLAGS="${ABC_CFLAGS:-} -Wno-narrowing"
-  CC="$ABC_CC" CXX="$ABC_CXX" CXXFLAGS="$ABC_CXXFLAGS" CFLAGS="$ABC_CFLAGS" make libabc.a
+  CC="$ABC_CC" CXX="$ABC_CXX" CXXFLAGS="$ABC_CXXFLAGS" CFLAGS="$ABC_CFLAGS" make -j"$(nproc)" libabc.a
   if [ -f file_generation_cex.c ] && [ -f file_generation_cnf.c ] && [ -f file_write_verilog.c ]; then
     "$ABC_CC" -Wall -g $ABC_CFLAGS -c file_generation_cex.c -o file_generation_cex.o
     "$ABC_CXX" -g -o file_generation_cex file_generation_cex.o libabc.a -lm -ldl -lreadline -lpthread
@@ -186,7 +195,7 @@ echo "c building cmsgen"
   mkdir -p build
   cd build
   CC=cc CXX=c++ cmake ..
-  make -j8
+  make -j"$(nproc)"
   cp cmsgen "$STATIC_DIR/cmsgen"
 )
 
@@ -195,7 +204,7 @@ echo "c building picosat"
   cd "$DEPS_DIR/picosat-src"
   make clean || true
   ./configure.sh
-  make -j8
+  make -j"$(nproc)"
   cp picosat "$STATIC_DIR/picosat"
 )
 
@@ -203,7 +212,7 @@ echo "c building open-wbo"
 (
   cd "$DEPS_DIR/open-wbo"
   make clean || true
-  make -j8 \
+  make -j"$(nproc)" \
     CFLAGS="-O3 -Wall -Wno-parentheses -std=c++11 -DNSPACE=Glucose -DSOLVERNAME=\\\"Glucose4.1\\\" -DVERSION=core -I$DEPS_DIR/open-wbo/solvers/glucose4.1" \
     LFLAGS="-lgmpxx -lgmp -lz"
   cp open-wbo "$STATIC_DIR/open-wbo"

@@ -141,6 +141,8 @@ def manthan():
     start_time = time.time()
     status = "finished"
     def finish(status):
+        global FINAL_STATUS
+        FINAL_STATUS = status
         cprint("c [manthan] %s" % (status))
     Xvar, Yvar, qdimacs_list = parse(args.input)
 
@@ -294,6 +296,17 @@ def manthan():
             candidateSkf[var] = " 1 "
         for var in NegUnate:
             candidateSkf[var] = " 0 "
+    elif args.startfn != "learn":
+        cprint("c [manthan] --startfn %s: no sampling or learning, every candidate starts as constant %s"
+               % (args.startfn, args.startfn))
+        candidateSkf = dict(imported_candidates)
+        for var in unresolved_y:
+            if var not in candidateSkf:
+                candidateSkf[var] = " %s " % args.startfn
+        for var in PosUnate:
+            candidateSkf[var] = " 1 "
+        for var in NegUnate:
+            candidateSkf[var] = " 0 "
     else:
         start_t = time.time()
 
@@ -438,6 +451,10 @@ def manthan():
             break
         if ret == 1:
             countRefine += 1
+            if countRefine > args.maxrepairitr:
+                cprint("c [manthan] number of maximum allowed repair iteration reached")
+                status = "failed"
+                break
             cprint("c [manthan] verification check is SAT, we have counterexample to fix")
             if args.verbose:
                 cprint("c [manthan] number of repair", countRefine)
@@ -595,10 +612,7 @@ def manthan():
             updates_applied = updateSkolem(repairfunctions, countRefine,
                          sigma[2], temp_stem, Yvar, args, selfsub_wires=selfsub_wires)
             if updates_applied == 0:
-                continue
-                cprint("c [manthan] no skolem update applied for proposed repairs; stopping to avoid repair loop")
-                status = "failed"
-                break
+                cprint("c [manthan] no skolem update applied for proposed repairs")
             for yvar in list(repairfunctions.keys()):
                 refine_var_log[yvar] = refine_var_log.get(yvar, 0) + 1
                 if refine_var_log[yvar] > args.selfsubthres and yvar not in selfsub:
@@ -632,7 +646,7 @@ if __name__ == "__main__":
     parser.add_argument('--weightedsampling', type=int, default=1,
                         help="weighted sampling: 1; uniform sampling: 0; default 1", dest='weighted')
     parser.add_argument('--maxrepairitr', type=int, default=5000,
-                        help="maximum allowed repair iterations; default 1000", dest='maxrepairitr')
+                        help="maximum allowed repair iterations; default 5000", dest='maxrepairitr')
     parser.add_argument('--testflip', type=int, default=0,
                         help="test mode: flip N learned Skolem functions to measure recovery", dest='testflip')
     parser.add_argument('--selfsubthres', type=int, default=30,
@@ -712,6 +726,8 @@ if __name__ == "__main__":
         action="store_true",
         help="write learned candidate skolem and exit before verification/repair",
     )
+    parser.add_argument("--startfn", choices=["learn", "0", "1"], default="learn",
+                        help="initial candidates: learn them from samples (default), or constant 0/1 for all")
     parser.add_argument("input", help="input file")
     args = parser.parse_args()
     try:
@@ -720,4 +736,6 @@ if __name__ == "__main__":
     except Exception:
         pass
     cprint("c [__main__] starting Manthan")
+    FINAL_STATUS = None
     manthan()
+    sys.exit(0 if FINAL_STATUS == "finished" else 1)

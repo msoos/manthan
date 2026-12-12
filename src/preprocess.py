@@ -30,6 +30,8 @@ from subprocess import Popen, PIPE, check_output
 import signal
 from src.logging_utils import cprint
 import os
+import shutil
+from src.tempfiles import temp_path
 import numpy as np
 
 def parse(inputfile):
@@ -84,13 +86,18 @@ def convertcnf(inputfile, cnffile_name):
 	return cnfcontent
 
 
-def preprocess(cnffile_name):
-
-	preprocess_bin = "./dependencies/static_bin/preprocess"
+def preprocess(inputfile):
+	# bfss writes <basename>.v, _var.txt, ... into its cwd: give it a private dir
+	preprocess_bin = os.path.abspath("./dependencies/static_bin/preprocess")
 	if not os.path.isfile(preprocess_bin):
-		preprocess_bin = "./dependencies/preprocess"
+		preprocess_bin = os.path.abspath("./dependencies/preprocess")
+	workdir = temp_path("preprocess")
+	os.makedirs(workdir, exist_ok=True)
+	cnffile_name = os.path.join(workdir, "formula.qdimacs")
+	shutil.copyfile(inputfile, cnffile_name)
 	cmd = "%s %s " % (preprocess_bin, cnffile_name)
-	with Popen(cmd, shell=True, stdout=PIPE, preexec_fn=os.setsid) as process:
+	vardetails = cnffile_name + "_vardetails"
+	with Popen(cmd, shell=True, stdout=PIPE, cwd=workdir, preexec_fn=os.setsid) as process:
 		try:
 			output = process.communicate(timeout=500)[0]
 		except Exception:
@@ -102,7 +109,12 @@ def preprocess(cnffile_name):
 		else:
 			PosUnate = []
 			NegUnate = []
-			exists = os.path.isfile(cnffile_name + "_vardetails")
+			exists = os.path.isfile(vardetails)
+			if process.returncode != 0 or not exists:
+				cprint("c [preprocess] preprocessing failed (exit code %s), continuing without unates" % process.returncode)
+				if exists:
+					os.unlink(vardetails)
+				return [], []
 			if exists:
 				with open(cnffile_name + "_vardetails", 'r') as f:
 					lines = f.readlines()
@@ -120,8 +132,5 @@ def preprocess(cnffile_name):
 							NegUnate = list(map(int, list(neg.split(" "))))
 						continue
 				os.unlink(cnffile_name + "_vardetails")
-			else:
-				cprint("c [preprocess] preprocessing error .. contining ")
-				exit()
 			cprint("c [preprocess] preprocessing done, found %s positive unates and %s negative unates" % (len(PosUnate), len(NegUnate)))
 			return PosUnate, NegUnate

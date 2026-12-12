@@ -1,0 +1,13 @@
+diff --git a/src/base/ver/verCore.c b/src/base/ver/verCore.c
+index 183b1ded..d953ccc8 100644
+--- a/src/base/ver/verCore.c
++++ b/src/base/ver/verCore.c
+@@ -562,7 +562,7 @@ int Ver_ParseModule( Ver_Man_t * pMan )
+ ***********************************************************************/
+ int Ver_ParseLookupSuffix( Ver_Man_t * pMan, char * pWord, int * pnMsb, int * pnLsb )
+ {
+-    unsigned Value;
++    ABC_PTRUINT_T Value;
+     *pnMsb = *pnLsb = -1;
+     if ( pMan->tName2Suffix == NULL )
+         return 1;

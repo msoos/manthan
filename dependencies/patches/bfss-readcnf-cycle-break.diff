@@ -1,0 +1,66 @@
+diff --git a/src/readCnf.cpp b/src/readCnf.cpp
+index 1f9c3fe..8693586 100644
+--- a/src/readCnf.cpp
++++ b/src/readCnf.cpp
+@@ -21,6 +21,7 @@ using namespace std;
+ 
+ vector<vector<int> > allClauses;
+ vector<bool> tseitinClauses;
++map<int, vector<int> > depClauses; // clauses each gate definition consumed
+ vector<int> varsX;
+ vector<int> varsY;
+ int numVars, numClauses;
+@@ -107,7 +108,7 @@ int runReadCnf(const string& qdFileName) {
+ 	findDependencies();
+ 	cout << "Finished findDependencies" << endl;
+ 
+-	assert(!checkForCycles());
++	checkForCycles(); // breaks cycles as a side effect: must not sit inside assert()
+ 	cout << "Finished checkForCycles" << endl;
+ 
+ 	reduceDependencySizes();
+@@ -295,9 +296,11 @@ bool findDepAND(int y) {
+ 				if(v2!=y) {
+ 					depAND[y].push_back(-v2);
+ 					tseitinClauses[posImplies[y][-v2]] = true; // tseitinClauses=true
++					depClauses[y].push_back(posImplies[y][-v2]);
+ 				}
+ 			}
+ 			tseitinClauses[clauseNum] = true; // tseitinClauses=true
++			depClauses[y].push_back(clauseNum);
+ 			return true;
+ 		}
+ 	}
+@@ -342,9 +345,11 @@ bool findDepOR(int y) {
+ 				if(v2!=-y) {
+ 					depOR[y].push_back(v2);
+ 					tseitinClauses[negImplies[y][-v2]] = true; // tseitinClauses=true
++					depClauses[y].push_back(negImplies[y][-v2]);
+ 				}
+ 			}
+ 			tseitinClauses[clauseNum] = true; // tseitinClauses=true
++			depClauses[y].push_back(clauseNum);
+ 			return true;
+ 		}
+ 	}
+@@ -412,6 +417,7 @@ bool findDepXOR(int y) {
+ 					tseitinClauses[clauseNum2] = true;	// tseitinClauses=true
+ 					tseitinClauses[clause1foundAt] = true;	// tseitinClauses=true
+ 					tseitinClauses[clause2foundAt] = true;	// tseitinClauses=true
++					depClauses[y] = {clauseNum, clauseNum2, clause1foundAt, clause2foundAt};
+ 
+ 					return true;
+ 				}
+@@ -882,6 +888,12 @@ bool DFS_checkForCycles(vector<set<int> >& graph, int node, vector<int>& DFS_sta
+ 			cout << "Breaking OR dep " << endl;
+ 			depOR.erase(node);	
+ 		}
++		// a dropped definition must give its clauses back and make the var an input again,
++		// otherwise its constraint is lost and the var becomes an undriven wire
++		depFound[node] = false;
++		for (int c : depClauses[node])
++			tseitinClauses[c] = false;
++		depClauses.erase(node);
+ 		}
+ 	}
+ 

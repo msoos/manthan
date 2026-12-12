@@ -143,6 +143,9 @@ PY
 echo "c building abc helpers"
 (
   cd "$DEPS_DIR/abc"
+  for p in "$DEPS_DIR"/patches/abc-*.diff; do
+    git apply --reverse --check "$p" 2>/dev/null || git apply "$p"
+  done
   make clean || true
   ABC_CXXFLAGS="${ABC_CXXFLAGS:-} -Wno-narrowing"
   ABC_CFLAGS="${ABC_CFLAGS:-} -Wno-narrowing"

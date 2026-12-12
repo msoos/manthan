@@ -32,8 +32,12 @@ checkout_pin() {
     git -C "$path" fetch --all --tags || true
     git -C "$path" checkout "$rev"
     case "$path" in
-      */dependencies/unique|*/dependencies/bfss)
+      */dependencies/unique)
         git -C "$path" submodule update --init --recursive
+        ;;
+      */dependencies/bfss)
+        # scalmc (UniGen builds only) is gone from GitHub
+        git -C "$path" submodule update --init --recursive dependencies/abc
         ;;
     esac
     return
@@ -49,8 +53,12 @@ checkout_pin() {
   git clone "$url" "$path"
   git -C "$path" checkout "$rev"
   case "$path" in
-    */dependencies/unique|*/dependencies/bfss)
+    */dependencies/unique)
       git -C "$path" submodule update --init --recursive
+      ;;
+    */dependencies/bfss)
+      # scalmc (UniGen builds only) is gone from GitHub
+      git -C "$path" submodule update --init --recursive dependencies/abc
       ;;
   esac
 }

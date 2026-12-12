@@ -1,0 +1,11 @@
+out/
+bugs-found/*.log
+*_vardetails
+__pycache__/
+manthan-venv/
+dependencies/static_bin/
+dependencies/abc/
+dependencies/cmsgen/
+dependencies/open-wbo/
+dependencies/picosat-src/
+dependencies/unique/

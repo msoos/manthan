@@ -1,0 +1,1 @@
+--seed 755572 --preprocess 1 --lexmaxsat 1 --weightedsampling 1 --adaptivesample 0 --weightedmaxsat
