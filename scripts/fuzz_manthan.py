@@ -123,12 +123,20 @@ def write_qdimacs(fname, nvars, cls, X, rng):
     Y = [v for v in range(1, nvars + 1) if v not in xs]
     if rng.random() < 0.2:
         rng.shuffle(Y)
+    messy = rng.random() < 0.15
+    sep = (lambda: rng.choice([" ", "  ", "\t", " \t"])) if messy else (lambda: " ")
+
+    def line(toks):
+        return (rng.choice(["", " "]) if messy else "") + "".join(t + sep() for t in toks[:-1]) + toks[-1] + "\n"
+
     with open(fname, "w") as f:
+        if messy:
+            f.write("c\nc fuzz\n")
         f.write("p cnf %d %d\n" % (nvars, len(cls)))
-        f.write("a %s 0\n" % " ".join(map(str, X)))
-        f.write("e %s 0\n" % " ".join(map(str, Y)))
+        f.write(line(["a"] + list(map(str, X)) + ["0"]))
+        f.write(line(["e"] + list(map(str, Y)) + ["0"]))
         for c in cls:
-            f.write(" ".join(map(str, c)) + " 0\n")
+            f.write(line(list(map(str, c)) + ["0"]))
     return Y
 
 
@@ -177,6 +185,11 @@ MEM_SIGNS = ("MemoryError", "bad_alloc", "out of memory", "Out of memory", "Cann
 def limit_mem():
     lim = MEMLIMIT_MB * 1024 * 1024
     resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+
+
+# OpenBLAS starts a thread per core; under RLIMIT_AS its buffers fail to allocate and it spins forever
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
 
 
 def memout_suspect(msg, seed, fname, cmd, out, stats):

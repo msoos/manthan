@@ -1,0 +1,1 @@
+--seed 601543 --preprocess 1 --unique 0 --weightedsampling 0 --selfsubthres 3 --weightedmaxsat

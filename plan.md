@@ -24,17 +24,22 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - `--startfn learn|0|1`.
 - Manthan fails safe: only ABC's explicit UNSATISFIABLE ends the repair loop;
   exit code is nonzero unless `finished`.
-- 26 bugs fixed, 4 of them wrong answers (bfss unates x2, selfsub loops,
-  cex-missing-means-UNSAT); every fuzz-found bug has a deterministic reproducer.
+- Bugs fixed and filed with deterministic reproducers (bugs-found.md); about 2,400
+  clean fuzz runs on 3e5c9a4.
+- 2021 code run directly (`scripts/fuzz_old_manthan.py`, compat diff in
+  `bugs-found/old-code/`): wrong answers claimed as converged, caused by
+  faulty "UNSAT" verification queries (W5, W6), plus cyclic and missing output (M4, M5).
+- `bugs-in-checker.md`: Kuldeep's checker run on known-answer cases
+  (`scripts/test_old_checker.py`).
+- Fuzzer runs memory-limited (`--memlimit`); memouts are kept for triage, not counted
+  as bugs.
 
 ## WIP
-- Fuzzing the current code (3e5c9a4) 12-wide; fix and file whatever comes up.
-- bugs-found.md: section on bugs fixed in Kuldeep's own commits (history review).
+- Fuzzing the current code 6-wide at 1.5 GB per run (this box has 32 GB, shared).
 
 ## Todo
-- Run Kuldeep's unmodified origin/master and origin/manthan2 on the bundled
-  benchmarks and some fuzz instances, verify every "finished" output with
-  checkSkolem.py: direct evidence of how many of their answers are wrong.
+- Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
+  origin/manthan2: counts of wrong/no-output claims per version.
 - Spot-check the master-msoos linking issue on a clean checkout.
 - `build_dependencies_macos.sh`: apply the bfss patches too.
 - Cluster: propose edits to `../pbs-scripts/creator_manthan.sh` (3 configs:

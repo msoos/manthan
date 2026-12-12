@@ -7,6 +7,12 @@ Reproducers: `bugs-found/repro.sh bugs-found/<dir>` runs manthan with `<dir>/opt
 then `checkSkolem.py`; PASS needs exit 0, a `finished` status and a CORRECT verdict. All reproducers are
 deterministic (fixed seed) unless the entry says otherwise. Bug dirs were found by `scripts/fuzz_manthan.py`.
 
+Bugs in the 2021 code are demonstrated on that code itself: `bugs-found/old-code/repro-2021.sh
+bugs-found/old-code/<dir>` runs d4fc32e with `old-code/compat-2021.diff` applied. The diff only adapts it to
+today's numpy/pysat/itp APIs and keeps the final `.v`. It prints the checker verdict, which is expected to be
+INCORRECT/MALFORMED for these. They were found by `scripts/fuzz_old_manthan.py`, which runs an old checkout
+on fuzz instances and verifies every result it claims.
+
 Severity: **WRONG** = wrong Skolem function reported as finished; **MALFORMED** = output not a valid
 circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvable instance; **BUILD**.
 
@@ -17,7 +23,9 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | W1 | bfss `readCnf` breaks dependency cycles by dropping an AND/OR/XOR definition but keeps `depFound` and leaves its clauses marked Tseitin: the constraint vanishes, unates are unsound (e.g. y17 "positive unate" while F∧y17 is UNSAT for X=0). Also `assert(!checkForCycles())` made cycle breaking vanish under NDEBUG. | WRONG | bfss (pre-2021, used by every version) | ours e675e8c (`dependencies/patches/bfss-readcnf-cycle-break.diff`) | `bfss-cycle-break-drops-constraint{,-1,-4}` |
 | W2 | bfss gate detection on tautological / duplicate-literal clauses: `(5 -2 2),(-5 2 -2),(5 2 2),(-5 -2 -2)` is matched as `5 = XOR(2,-2)` = const 1 (really `5 = ¬2`), giving a wrong syntactic unate. | WRONG | bfss (pre-2021) | ours 3e5c9a4 (`bfss-readcnf-tautology.diff`: clauses cleaned on read) | `bfss-tautology-gate-wrong-unate{,-2}` |
 | W3 | Self-substitution creates combinational loops: y gets a function over all other Y while some other Y's function already reads y. | WRONG (cyclic) | Kuldeep's selfsub flow 3b0fede | ours bb81e89 (refuse selfsub when another Y depends on y, move y to the front of the order) | `selfsub-combinational-loop` |
-| W4 | `verify()` treats "no cex file" (2021: whenever strash succeeded) and "empty or short cex" (Kuldeep's origin/master) as UNSAT, i.e. "no counterexample, done". ABC's `write_cex` prints "Counter-example is not available" and still exits 0, so any SAT answer without a usable model would end the repair loop and report success. | WRONG (latent) | 2021 d4fc32e; kept in Kuldeep's origin/master | ours bb81e89: UNSAT only on ABC's explicit `UNSATISFIABLE`; SAT needs a full cex; else error | none triggered with the current ABC binary in fuzzing; the checker would flag any instance |
+| W4 | `verify()` decides "UNSAT, no counterexample, done" without ABC saying so. 2021/2023 ignore ABC's exit code and take "`strash.txt` exists and no cex file" as UNSAT. `strash.txt` is written at the start of `strash`, so an ABC crash or OOM kill after that point ends the repair loop with "success". Kuldeep's a65dbdd checks the exit code, but treats a short or garbled cex as UNSAT (fixed in 67291e5). A missing or empty cex file is still UNSAT in every version. | WRONG (latent) | 2021 d4fc32e; a65dbdd | ours bb81e89: UNSAT only on ABC's explicit `UNSATISFIABLE`; SAT needs a full cex; anything else is an error | from reading; not triggered with the current ABC binary in fuzzing |
+| W5 | **2021: faulty repair query gives "UNSAT", the loop exits early, the answer is wrong.** The repaired variable's own `o<y>` stays in its beta, so in the error formula `o_y = old \| (beta & ~o_y)` has no consistent value on the repaired region. That region silently drops out of every later check, and verification ends with "verification check UNSAT". The emitted circuit strips the literal, so it was never verified there. | WRONG | 2021 d4fc32e | Priyanka 37bea79 (Oct 2021, so in 738b1cd); Kuldeep 52c88f6, adcd402 | `old-code/2021-self-literal-premature-unsat`: UNSAT after 4 repairs, INCORRECT; with the literal dropped it needs 26 repairs and is CORRECT |
+| W6 | **2021: unique variables read Y instead of Y′ in the error formula**, which hides counterexamples: "UNSAT" after 0 repairs, wrong answer. | WRONG | 2021 d4fc32e (only with `--unique`, off by default then) | Priyanka b13bc37; Kuldeep adcd402 | `old-code/2021-unique-reads-y-premature-unsat`: 0 repairs, INCORRECT; feeding Y′ instead, verification finds counterexamples |
 
 ## Malformed output
 
@@ -26,6 +34,8 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | M1 | Selfsub final output instantiates `FORMULA*` modules that are never emitted, and reads bus wires `i_bus0`/`o_bus0` that are not declared in `SkolemFormula`. | MALFORMED | Kuldeep 3b0fede + bus ports adcd402 | ours bb81e89 | `selfsub-output-missing-modules` |
 | M2 | With `--apply-unates 0` the preprocess-only output assigns `o<y> = w<y>` for unates but never declares/drives `w<y>`. | MALFORMED | Kuldeep | ours 134e2f6 | `unate-wire-undeclared` |
 | M3 | Formula with 0 clauses: `assign out = ;`, ABC "input string is empty". | FALSE-FAIL | 2021 | ours bb81e89 | `empty-formula-empty-assign` |
+| M4 | 2021: stripping the self-literal only removes `& ~o<y>`. When the literal comes first in beta (`( ~o13 & ~o16 & o21 )`) it stays: the output has the loop `w13 → beta13_2 → w13`. The run prints "repairs needed to converge 2", then crashes writing the AIG. The same plain-substring `replace` also hits longer names (`& ~o1` inside `& ~o12`). | MALFORMED | 2021 d4fc32e, 2023, master-msoos | Kuldeep 52c88f6 (regex, self-literal skipped at construction) | `old-code/2021-self-literal-strip-cycle` |
+| M5 | 2021: when all Y are unate, or unate/unique, `skolemfunction_preprocess` reassigns the Verilog text variable to the file *path* and writes that path as the file. ABC fails, no AIG is written, and the run prints "found functions for all Y variables" and exits 0. It then `cp`s `<tmp>/<name>_skolem.aig` regardless: a stale AIG from an earlier run of a same-named instance is returned as the answer. Also, `assign = "o%s = 1'b1"` (no `assign`, `=` not `+=`) for positive unates. | WRONG / no output | 2021 d4fc32e | Priyanka 5a60fa4, 9659c52, b13bc37; Kuldeep f1e4ffd, 52c88f6, a8ec77b | `old-code/2021-all-unate-no-output`, `old-code/2021-all-unique-no-output` |
 
 ## Crashes and false failures
 
@@ -43,6 +53,7 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | C10 | bfss writes `<base>.v`, `_var.txt`, `_dep.txt`, `_varstoelim.txt`, `.qdimacs.noUnary` into the CWD and `_vardetails` next to the input: parallel runs on same-named inputs overwrite each other's files. | WRONG/CRASH | 2021 | ours e675e8c (private temp dir) | **process-dependent**, no deterministic reproducer: needs two concurrent runs in the same CWD |
 | C11 | Every run exited 0, including `failed` runs: cluster scripts cannot tell failure from success. | FALSE-SUCCESS | 2021 | ours e675e8c | any failing run; `repro.sh` checks the exit code |
 | C12 | `--maxrepairitr` limit check removed: the repair loop ignores the limit. | HANG | Kuldeep af3ebf8 | ours e675e8c | — |
+| C13 | QDIMACS with tabs, double spaces or indented lines: three separate parsers (`parse`, `convert_verilog`, the sampler CNF via string replace) and the rewritten prefix (`startswith("a")`) split on single spaces, giving a ValueError, KeyError or 0 samples. | CRASH / FALSE-FAIL | 2021; prefix rewrite Kuldeep 67aecf1 | ours (this commit) | `qdimacs-whitespace`, `qdimacs-whitespace-2` |
 
 ## Build / packaging
 
@@ -54,9 +65,34 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | B4 | bfss build needs `libabc.a` built first and its binary is `bin/unate`, which the script did not look for. | ours e675e8c |
 | B5 | Fixed `-j` everywhere in build scripts. | ours e675e8c (`-j$(nproc)`) |
 
-## Fixed by Kuldeep (Jan 26 – Feb 16 2026)
+## Fixed before us (from the history review; by reading, not run)
 
-PENDING: being filled in from the git history review (`d4fc32e..origin/manthan2`).
+Origin: 2021 = d4fc32e, 2023 = Priyanka's refactor 738b1cd (base of master-msoos).
+
+| Bug | Origin | Fixed by |
+|-----|--------|----------|
+| Final assign `tcount_100 & … &` lacks its `;` when #clauses is a multiple of 100: ABC fails, run exits 0 | 2021, 2023, master-msoos | Kuldeep 2a5f59e |
+| `callRC2` ignores negative model literals: 1→0 flips never reported, may hit `assert(len(ind)>0)` (`--lexmaxsat`) | 2021, 2023, master-msoos | Kuldeep a65dbdd |
+| Already-repaired Y get the unflipped polarity in beta: beta misses the counterexample (non-convergence) | 2021, 2023, master-msoos | Kuldeep adcd402 |
+| `var_model > 1`: variable 1 reads 0 in every sample | 2021 | Priyanka 00b3426; Kuldeep dabeb57 |
+| `np.int` removed in numpy ≥ 1.24 | 2021 | Mate c9b11d5 (merged in 2023); Priyanka c2a7bf8; Kuldeep a65dbdd |
+| Empty Y-feature set: float index, IndexError | 2021 | Priyanka 37bea79; Kuldeep 3b0fede |
+| 2023 `repair()`: a core with only the repaired var gives an empty beta, assertion | 2023, master-msoos | Kuldeep 52c88f6 |
+| Temp files `<tmp>/<inputname>_*` and `strash.txt`, `o.txt` in CWD: parallel runs of the same instance clobber each other | 2021, 2023 | Kuldeep a65dbdd, fafcd1b; Mate c2990da, 44ecf1d (partly: `_skolem.v`, `_errorformula.v` still per name) |
+| open-wbo / picosat / cmsat exit codes unchecked: picosat failing = "Gk SAT" | 2021, 2023 | Mate cba4da2 (all); Kuldeep a65dbdd (partly) |
+| 2023 `convertVerilog.py`: `ng` re-created per clause, multiclass clustering sees only the last clause | 2023, master-msoos | n/a (not in Kuldeep's line) |
+
+Introduced in Kuldeep's commits and fixed by him before cb1a1e7: `--verb` default None raised TypeError (a65dbdd → dfb6922);
+assign moved out of its `if` (06aa1a4 → a5c0681, again 6ae15a0 → 8d7ad34); wrapped assigns broke line-based
+`updateSkolem` (06aa1a4/9676331 → ca60e5a); short cex counted as UNSAT (a65dbdd → 67291e5).
+
+Introduced in Kuldeep's commits and still in cb1a1e7 (all fixed by us above): self-substitution output and loops (M1, W3;
+3b0fede, a8ec77b, d599166); unates substituted into the formula that is verified, so unate soundness rests entirely on
+bfss (67aecf1) while bfss became the unate engine (a8ec77b; W1, W2); `maxrepairitr` check removed (C12, af3ebf8);
+"failed" with exit 0 (C11, 52e71c3); bused Verilog exposing the ABC stack smash (C1, adcd402); prefix/p-line rewrite
+(C6, C13, 67aecf1); `_vardetails` next to the input (C10, a8ec77b).
+
+Open, from reading only: `--weightedmaxsat` hard weight `numVar+100` can be below the sum of soft weights.
 
 ## Indicators from cluster logs (tracking only)
 

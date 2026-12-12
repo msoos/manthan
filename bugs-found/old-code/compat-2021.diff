@@ -1,0 +1,72 @@
+diff --git a/src/DefinabilityChecker.py b/src/DefinabilityChecker.py
+index 78ace87..ec95f94 100644
+--- a/src/DefinabilityChecker.py
++++ b/src/DefinabilityChecker.py
+@@ -6,7 +6,7 @@ Created on Wed Aug 26 22:55:21 2020
+ @author: fs
+ """
+ 
+-from pysat.solvers import Cadical
++from pysat.solvers import Cadical103 as Cadical
+ import logging
+ import src.InterpolatingSolver as InterpolatingSolver
+ import src.Utils as Utils
+diff --git a/src/callUnique.py b/src/callUnique.py
+index 532352f..85bc354 100644
+--- a/src/callUnique.py
++++ b/src/callUnique.py
+@@ -49,6 +49,8 @@ def unique_function(qdimacs_list, Xvar, Yvar, dg, Unates):
+ 
+ 		defination = UniqueChecker.checkDefinability( Xvar + definingYvar, int(yvar), offset)
+ 		if defination[0] == True:
++			if isinstance(defination[1], tuple):
++				defination = (defination[0], defination[1][0])
+ 			UniqueVars.append(yvar)
+ 
+ 			for lists in defination[1]:
+diff --git a/src/createSkolem.py b/src/createSkolem.py
+index 983f52f..b02d8f3 100644
+--- a/src/createSkolem.py
++++ b/src/createSkolem.py
+@@ -1,3 +1,4 @@
++import shutil
+ #!/usr/bin/env python
+ # -*- coding: utf-8 -*-
+ '''
+@@ -103,7 +104,7 @@ def createSkolemfunction(inputfile_name, Xvar,Yvar):
+ 	cmd = "./dependencies/file_write_aig %s %s  > /dev/null 2>&1  " % (skolemformula, skolemformula.split("_skolem.v")[0]+"_skolem.aig")
+ 	os.system(cmd)
+ 	os.system("cp %s %s" %(skolemformula.split("_skolem.v")[0]+"_skolem.aig", inputfile_name + "_skolem.aig"))
+-	os.unlink(skolemformula)
++	shutil.copy(skolemformula, inputfile_name + "_final.v"); os.unlink(skolemformula)
+ 	os.unlink("strash.txt")
+ 
+ 
+diff --git a/src/generateSamples.py b/src/generateSamples.py
+index 2f51fc6..7ce11a8 100644
+--- a/src/generateSamples.py
++++ b/src/generateSamples.py
+@@ -98,8 +98,8 @@ def generatesample(args, num_samples, sampling_cnf, inputfile_name, weighted):
+ 		models = np.delete(models, len(models) - 1, axis=0)
+ 	if len(np.where(models == "0")[0]) > 0:
+ 		index = np.where(models == "0")[0][0]
+-		var_model = np.reshape(models, (-1, index+1)).astype(np.int)
++		var_model = np.reshape(models, (-1, index+1)).astype(int)
+ 		var_model = var_model > 1
+ 		var_model = np.delete(var_model, index, axis=1)
+-		var_model = var_model.astype(np.int)
++		var_model = var_model.astype(int)
+ 	return var_model
+diff --git a/src/repair.py b/src/repair.py
+index 3b5cf3d..1ba6da0 100644
+--- a/src/repair.py
++++ b/src/repair.py
+@@ -336,7 +336,7 @@ def repair(repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, inp
+                             break
+                         l = l + 1
+                     if flag == 0:
+-                        ind = np.append(ind, Yvar[yk]).astype(np.int)   
++                        ind = np.append(ind, Yvar[yk]).astype(int)   
+         else:
+             repaired.append(repairvar)
+             if args.verbose:

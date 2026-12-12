@@ -44,19 +44,16 @@ def parse(inputfile):
 
 	qdimacs_list = []
 	for line in lines:
-		if line.startswith("c"):
+		tokens = line.split()
+		if not tokens or tokens[0].startswith("c") or tokens[0] == "p":
 			continue
-		if (line == "") or (line == "\n"):
+		if tokens[0] == "a":
+			Xvar += tokens[1:-1]
 			continue
-		if line.startswith("p"):
+		if tokens[0] == "e":
+			Yvar += tokens[1:-1]
 			continue
-		if line.startswith("a"):
-			Xvar += line.strip("a").strip("\n").strip(" ").split(" ")[:-1]
-			continue
-		if line.startswith("e"):
-			Yvar += line.strip("e").strip("\n").strip(" ").split(" ")[:-1]
-			continue
-		clause = line.strip(" ").strip("\n").strip(" ").split(" ")[:-1]
+		clause = tokens[:-1]
 
 		if len(clause) > 0:
 			clause = list(map(int, list(clause)))
@@ -77,8 +74,17 @@ def convertcnf(inputfile, cnffile_name):
 		cnfcontent = f.read()
 	f.close()
 
-	cnfcontent = cnfcontent.replace("a ", "c ret ")
-	cnfcontent = cnfcontent.replace("e ", "c ind ")
+	out = []
+	for line in cnfcontent.splitlines():
+		tokens = line.split()
+		if not tokens or tokens[0].startswith("c"):
+			continue
+		if tokens[0] == "a":
+			tokens[0:1] = ["c", "ret"]
+		elif tokens[0] == "e":
+			tokens[0:1] = ["c", "ind"]
+		out.append(" ".join(tokens))
+	cnfcontent = "\n".join(out) + "\n"
 
 	with open(cnffile_name,"w") as f:
 		f.write(cnfcontent)

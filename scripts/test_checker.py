@@ -89,6 +89,28 @@ MALFORMED = {
 MALFORMED_QD = "p cnf 2 1\na 1 0\ne 2 0\n1 2 0\n"
 
 
+QD1 = MALFORMED_QD  # forall x1 exists y2: (x1 | y2); correct: y2 = 1 or y2 = ~x1
+QD2 = "p cnf 3 2\na 1 0\ne 2 3 0\n1 2 0\n-1 3 0\n"  # y2 = ~x1 ok, y3 must be 1 when x1
+LONG = " | ".join(["i1"] * 20000)
+
+# name: (qdimacs, verilog, truth) with truth "correct", "incorrect" or "malformed"
+TARGETED = {
+    "wrong_function": (QD1, "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b0; endmodule", "incorrect"),
+    "helper_module_first": (QD1, "module H(a, b); input a; output b; assign b = 1'b1; endmodule\n"
+                                 "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b0; endmodule", "incorrect"),
+    "output_named_out": (QD1, "module SkolemFormula(i1, o2, out); input i1; input o2; output out; assign out = 1'b0; endmodule", "malformed"),
+    "ports_permuted_wrong": (QD1, "module SkolemFormula(o2, i1); output o2; input i1; assign o2 = i1; endmodule", "incorrect"),
+    "ports_permuted_correct": (QD1, "module SkolemFormula(o2, i1); output o2; input i1; assign o2 = ~i1; endmodule", "correct"),
+    "missing_y_output": (QD2, "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = ~i1; endmodule", "malformed"),
+    "outputs_swapped_names": (QD2, "module SkolemFormula(i1, o3, o2); input i1; output o3; output o2; assign o2 = ~i1; assign o3 = 1'b1; endmodule", "correct"),
+    "long_equation_correct": (QD1, "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = %s | 1'b1; endmodule" % LONG, "correct"),
+    "qdimacs_double_space": ("p cnf 2 1\na 1 0\ne 2 0\n1  2 0\n", "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b1; endmodule", "correct"),
+    "qdimacs_tabs": ("p cnf 2 1\na 1 0\ne 2 0\n1\t2\t0\n", "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b1; endmodule", "correct"),
+    "qdimacs_bare_c_comment": ("c\np cnf 2 1\na 1 0\ne 2 0\n1 2 0\n", "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b1; endmodule", "correct"),
+    "qdimacs_no_clauses": ("p cnf 2 0\na 1 0\ne 2 0\n", "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b0; endmodule", "correct"),
+}
+
+
 def run_check(qd, v):
     p = subprocess.run([sys.executable, os.path.join(ROOT, "checkSkolem.py"), "--qdimacs", qd, "--skolem", v],
                        capture_output=True, text=True)
@@ -113,6 +135,19 @@ def main():
             print("FAIL malformed/%s: exit %d\n%s" % (name, code, out))
             sys.exit(1)
     print("malformed: all %d rejected" % len(MALFORMED))
+    want = {"correct": 0, "incorrect": 1, "malformed": 2}
+    for name, (qtext, vtext, truth) in TARGETED.items():
+        with open(qd, "w") as f:
+            f.write(qtext)
+        with open(v, "w") as f:
+            f.write(vtext.replace("; ", ";\n") + "\n")
+        code, out = run_check(qd, v)
+        if code != want[truth]:
+            print("FAIL targeted/%s: expected %s, exit %d\n%s" % (name, truth, code, out))
+            sys.exit(1)
+    print("targeted: all %d right" % len(TARGETED))
+    with open(qd, "w") as f:
+        f.write(MALFORMED_QD)
     counts = {True: 0, False: 0}
     for i in range(o.num):
         rng = random.Random(o.seed + i)

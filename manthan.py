@@ -93,11 +93,7 @@ def _apply_unates_to_qdimacs(qdimacs_list, PosUnate, NegUnate):
 
 
 def _write_qdimacs_with_prefix(inputfile, qdimacs_list, output_path, Xvar, Yvar):
-    prefix_lines = []
-    with open(inputfile, "r") as f:
-        for line in f:
-            if line.startswith("a") or line.startswith("e"):
-                prefix_lines.append(line.strip())
+    prefix_lines = ["a %s 0" % " ".join(map(str, Xvar)), "e %s 0" % " ".join(map(str, Yvar))]
     # the prefix may name vars that no clause has left: they must stay within the header
     maxvar = max([0] + list(Xvar) + list(Yvar) + [abs(lit) for clause in qdimacs_list for lit in clause])
     with open(output_path, "w") as f:

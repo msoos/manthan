@@ -81,32 +81,23 @@ def convert_verilog(input,cluster,dg):
 		return f"{prefix}{seg}[{off}]"
 
 	for line in lines:
-		line = line.strip(" ")
-		if (line == "") or (line == "\n"):
-			continue
-		if line.startswith("c "):
+		parts = line.split()
+		if not parts or parts[0].startswith("c") or parts[0] == "p":
 			continue
 
-		if line.startswith("p "):
-			continue
-
-
-		if line.startswith("a"):
-			a_variables = line.strip("a").strip("\n").strip(" ").split(" ")[:-1]
-			for avar in a_variables:
+		if parts[0] == "a":
+			for avar in parts[1:-1]:
 				formula_vars.add(int(avar))
 			continue
 
-		if line.startswith("e"):
-			e_variables = line.strip("e").strip("\n").strip(" ").split(" ")[:-1]
-			for evar in e_variables:
+		if parts[0] == "e":
+			for evar in parts[1:-1]:
 				formula_vars.add(int(evar))
 				tmp_array.append(int(evar))
 				if int(evar) not in list(dg.nodes):
 					dg.add_node(int(evar))
 			continue
 
-		parts = line.strip().split()
 		clause_variable = parts[:-1]
 		if not clause_variable:
 			continue
