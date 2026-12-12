@@ -177,10 +177,13 @@ def skolemfunction_preprocess(Xvar, Yvar, PosUnate, NegUnate, UniqueVar, UniqueD
 	for var in Yvar:
 		declare += "o%s, " %(var)
 		declarevar += "output o%s;\n" %(var)
+		# unique definitions may read unates as w<var> when unates were not substituted
 		if var in PosUnate:
-			assign += "assign o%s = 1'b1;\n" %(var)
+			wire += "wire w%s;\n" %(var)
+			assign += "assign w%s = 1'b1;\nassign o%s = w%s;\n" %(var,var,var)
 		if var in NegUnate:
-			assign += "assign o%s = 1'b0;\n" %(var)
+			wire += "wire w%s;\n" %(var)
+			assign += "assign w%s = 1'b0;\nassign o%s = w%s;\n" %(var,var,var)
 		if var in UniqueVar:
 			assign += "assign o%s = w%s;\n" %(var,var)
 			wire += "wire w%s;\n" %(var)

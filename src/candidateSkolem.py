@@ -216,6 +216,9 @@ def treepaths(root, is_leaves, children_left, children_right, data_feature_names
         if not args.multiclass:
             temp = values[root]
             temp = temp.ravel()
+            if len(temp) == 1:
+                # single class in the training labels: temp[0] is that class, not class 0
+                return (['1'], dependson) if leave_label[root] == 1 else (['val=0'], dependson)
             if(temp[1] < temp[0]):
                 return(['val=0'], dependson)
             else:
