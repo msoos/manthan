@@ -1,0 +1,1 @@
+--seed 303286 --preprocess 1 --unique 0 --multiclass 1 --selfsubthres 5 --weightedmaxsat

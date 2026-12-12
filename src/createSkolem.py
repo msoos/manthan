@@ -164,6 +164,85 @@ def _normalize_verilog_module_order(verilog_text):
 
 
 
+
+_SPLIT_LIMIT = 20000  # ABC's Verilog reader takes a whole equation as one token of at most 64K chars
+_split_counter = [0]
+
+
+def _strip_outer_parens(e):
+	e = e.strip()
+	while e.startswith("(") and e.endswith(")"):
+		depth = 0
+		for i, ch in enumerate(e):
+			depth += ch == "("
+			depth -= ch == ")"
+			if depth == 0 and i != len(e) - 1:
+				return e
+		e = e[1:-1].strip()
+	return e
+
+
+def _top_level_split(e):
+	depth = 0
+	ops = set()
+	cuts = []
+	for i, ch in enumerate(e):
+		if ch == "(":
+			depth += 1
+		elif ch == ")":
+			depth -= 1
+		elif depth == 0 and ch in "|&^":
+			ops.add(ch)
+			cuts.append(i)
+	if len(ops) != 1:
+		return None, None
+	terms, prev = [], 0
+	for c in cuts:
+		terms.append(e[prev:c].strip())
+		prev = c + 1
+	terms.append(e[prev:].strip())
+	return ops.pop(), terms
+
+
+def _split_expr(e, out):
+	if len(e) <= _SPLIT_LIMIT:
+		return e
+	inner = _strip_outer_parens(e)
+	if inner.startswith("~"):
+		return "~(" + _split_expr(inner[1:], out) + ")"
+	op, terms = _top_level_split(inner)
+	if op is None:
+		raise ValueError("cannot split a %d-char Verilog expression for ABC" % len(e))
+	terms = [_split_expr(t, out) for t in terms]
+	chunks, cur = [], []
+	for t in terms:
+		if cur and sum(len(x) + 3 for x in cur) + len(t) > _SPLIT_LIMIT:
+			chunks.append(cur)
+			cur = []
+		cur.append(t)
+	chunks.append(cur)
+	names = []
+	for chunk in chunks:
+		_split_counter[0] += 1
+		name = "split_%d" % _split_counter[0]
+		out.append("wire %s;\nassign %s = %s;\n" % (name, name, (" %s " % op).join("(%s)" % t for t in chunk)))
+		names.append(name)
+	return _split_expr((" %s " % op).join(names), out)
+
+
+def split_long_assigns(text):
+	if len(text) <= _SPLIT_LIMIT:
+		return text
+	def fix(m):
+		expr = m.group(2)
+		if len(expr) <= _SPLIT_LIMIT:
+			return m.group(0)
+		out = []
+		new = _split_expr(expr, out)
+		return "".join(out) + "assign %s = %s;" % (m.group(1), new)
+	return re.sub(r"assign\s+([^\s=]+)\s*=\s*([^;]*);", fix, text)
+
+
 def skolemfunction_preprocess(Xvar, Yvar, PosUnate, NegUnate, UniqueVar, UniqueDef, inputfile_name, output_path=None):
 	declare = 'module SkolemFormula ('
 	declarevar = ''
@@ -190,7 +269,7 @@ def skolemfunction_preprocess(Xvar, Yvar, PosUnate, NegUnate, UniqueVar, UniqueD
 
 	declare = _wrap_commas("module SkolemFormula ", [*(f"i{v}" for v in Xvar), *(f"o{v}" for v in Yvar)], suffix=";\n")
 	skolemformula = declare + declarevar + wire + UniqueDef + assign + "endmodule\n"
-	skolemformula = _sanitize_bus_indices(skolemformula)
+	skolemformula = split_long_assigns(_sanitize_bus_indices(skolemformula))
 
 	if output_path is None:
 		output_path = inputfile_name + "_skolem.v"
@@ -199,7 +278,7 @@ def skolemfunction_preprocess(Xvar, Yvar, PosUnate, NegUnate, UniqueVar, UniqueD
 		f.write(skolemformula)
 	f.close()
 	
-def createSkolemfunction(inputfile_name, Xvar, Yvar, output_path=None, selfsub=None, selfsub_dir=None):
+def createSkolemfunction(inputfile_name, Xvar, Yvar, output_path=None, selfsub=None, selfsub_dir=None, formula_verilog=None):
 	skolemformula = temp_path(inputfile_name + "_skolem.v")
 	if output_path is None:
 		output_path = inputfile_name + "_skolem.v"
@@ -263,15 +342,34 @@ def createSkolemfunction(inputfile_name, Xvar, Yvar, output_path=None, selfsub=N
 			line = re.sub(r"\s*&\s*o%s\b" % var, "", line)
 			line = re.sub(r"\bo(\d+)\b", r"w\1", line)
 		content += line
+	if re.search(r"\b[io]_bus\d+\b", content):
+		# selfsub instances read the intermediate module's bus ports; rebuild them here,
+		# with o_bus carrying the functions w<y> instead of free inputs
+		xset, yset = set(Xvar), set(Yvar)
+		max_var = max([0] + list(Xvar) + list(Yvar))
+		max_y = max([0] + list(Yvar))
+		bus_decl = ""
+		for prefix, cnt, members, name in (("i_bus", (max_var + 127) // 128, xset, "i"),
+		                                   ("o_bus", (max_y + 127) // 128, yset, "w")):
+			for k in range(cnt):
+				bus_decl += "wire [127:0] %s%d;\n" % (prefix, k)
+				for bit in range(128):
+					var = k * 128 + bit + 1
+					src = "%s%d" % (name, var) if var in members else "1'b0"
+					bus_decl += "assign %s%d[%d] = %s;\n" % (prefix, k, bit, src)
+		content = bus_decl + content
 	extra_modules = ""
 	if selfsub and selfsub_dir:
 		from src.selfsub import load_selfsub_modules
 		extra_modules = load_selfsub_modules(selfsub, selfsub_dir)
+		# the selfsub modules instantiate the specification itself
+		if extra_modules and formula_verilog and re.search(r"\bFORMULA\s+F", extra_modules):
+			extra_modules += "\n" + formula_verilog
 	with open(skolemformula,"w") as f:
 		out_text = declare + declare_input + content + assign + "endmodule\n"
 		if extra_modules:
 			out_text += extra_modules
-		out_text = _sanitize_bus_indices(out_text)
+		out_text = split_long_assigns(_sanitize_bus_indices(out_text))
 		f.write(out_text)
 	f.close()
 
@@ -339,7 +437,7 @@ def addSkolem(error_content, inputfile_name, debug_keep=False, selfsub=None, sel
 	if selfsub and selfsub_dir:
 		from src.selfsub import load_selfsub_modules
 		combined += load_selfsub_modules(selfsub, selfsub_dir)
-	combined = _sanitize_bus_indices(combined)
+	combined = split_long_assigns(_sanitize_bus_indices(combined))
 	with open(errorformula, "w") as f:
 		f.write(combined)
 
@@ -501,6 +599,19 @@ def verify(Xvar, Yvar, inputfile_name, verbose=0, debug_keep=False):
 				cprint("c [verify] abc stdout:", result.stdout.strip())
 				cprint("c [verify] abc stderr:", result.stderr.strip())
 			return(0, [0], 1)
+		# file_generation_cex exits 0 on UNDECIDED and on an invalid cex too; only ABC's
+		# own verdict line may end the repair loop
+		abc_out = result.stdout
+		abc_unsat = "UNSATISFIABLE" in abc_out
+		abc_sat = ("SATISFIABLE" in abc_out.replace("UNSATISFIABLE", "")) and "is invalid" not in abc_out
+		if abc_unsat == abc_sat:
+			cprint("c [verify] error --- no clear SAT/UNSAT verdict from ABC:", abc_out.strip()[-300:])
+			return(0, [0], 1)
+		if abc_unsat:
+			return(1, [], 0)
+		if not os.path.isfile(cexfile):
+			cprint("c [verify] error --- ABC said SATISFIABLE but wrote no counterexample")
+			return(0, [0], 1)
 
 		if os.path.isfile(cexfile):
 			with open(cexfile, 'r') as f:
@@ -533,4 +644,5 @@ def verify(Xvar, Yvar, inputfile_name, verbose=0, debug_keep=False):
 				cexmodels.append(modely)
 				cexmodels.append(modelyp)
 				return(1, cexmodels, ret)
-		return(1, [], 0)
+		cprint("c [verify] error --- ABC said SATISFIABLE but the counterexample file is empty")
+		return(0, [0], 1)

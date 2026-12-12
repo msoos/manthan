@@ -1,0 +1,1 @@
+--seed 69936 --unique 0 --multiclass 0 --auto-gini 0 --adaptivesample 0 --selfsubthres 2 --startfn 1

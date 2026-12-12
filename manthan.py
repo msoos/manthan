@@ -60,7 +60,7 @@ from src.convert_verilog import convert_verilog
 from src.preprocess import *
 from src.callUnique import unique_function
 from src.createSkolem import *
-from src.selfsub import selfsubstitute
+from src.selfsub import selfsubstitute, y_dependents
 from src.generateSamples import *
 from src.candidateSkolem import *
 from src.repair import *
@@ -98,10 +98,8 @@ def _write_qdimacs_with_prefix(inputfile, qdimacs_list, output_path, Xvar, Yvar)
         for line in f:
             if line.startswith("a") or line.startswith("e"):
                 prefix_lines.append(line.strip())
-    if qdimacs_list:
-        maxvar = max(abs(lit) for clause in qdimacs_list for lit in clause)
-    else:
-        maxvar = max(Xvar + Yvar) if (Xvar or Yvar) else 0
+    # the prefix may name vars that no clause has left: they must stay within the header
+    maxvar = max([0] + list(Xvar) + list(Yvar) + [abs(lit) for clause in qdimacs_list for lit in clause])
     with open(output_path, "w") as f:
         f.write("p cnf %d %d\n" % (maxvar, len(qdimacs_list)))
         for line in prefix_lines:
@@ -185,11 +183,20 @@ def manthan():
 
         Unates = PosUnate + NegUnate
         if Unates and args.apply_unates == 1:
+            orig_qdimacs_list = qdimacs_list
             qdimacs_list, unsat = _apply_unates_to_qdimacs(
                 qdimacs_list, PosUnate, NegUnate)
             if unsat:
-                cprint("c [manthan] error --- unate substitution produced empty clause")
-                finish("failed")
+                from pysat.solvers import Solver as _Solver
+                with _Solver(name="cadical195", bootstrap_with=[list(map(int, c)) for c in orig_qdimacs_list]) as _s:
+                    if _s.solve():
+                        cprint("c [manthan] error --- unate substitution produced empty clause on a satisfiable formula: wrong unates")
+                        finish("failed")
+                        return
+                cprint("c [manthan] formula is UNSAT, any function works: writing constants")
+                skolemfunction_preprocess(Xvar, Yvar, PosUnate, [y for y in Yvar if y not in PosUnate],
+                                          [], '', temp_stem, output_path)
+                finish("finished")
                 return
             # Keep unates fixed via unit clauses to preserve CNF clause counts/semantics.
             for yvar in PosUnate:
@@ -361,8 +368,25 @@ def manthan():
         cprint("c [manthan] generated samples.. learning candidate functions")
         start_t = time.time()
 
-        candidateSkf, dg = learnCandidate(
-            Xvar, Yvar, UniqueVars, PosUnate, NegUnate, samples, dg, ng, args, seed_candidates=imported_candidates)
+        if actual_samples == 0:
+            # no samples: fine only if F is UNSAT, where every function is a Skolem function
+            from pysat.solvers import Solver as _Solver
+            with _Solver(name="cadical195", bootstrap_with=[list(map(int, c)) for c in qdimacs_list]) as _s:
+                if _s.solve():
+                    cprint("c [manthan] error --- sampler returned no samples for a satisfiable formula")
+                    finish("failed")
+                    return
+            cprint("c [manthan] formula is UNSAT, any function works: starting from constant 0")
+            candidateSkf = dict(imported_candidates)
+            for var in unresolved_y:
+                candidateSkf.setdefault(var, " 0 ")
+            for var in PosUnate:
+                candidateSkf[var] = " 1 "
+            for var in NegUnate:
+                candidateSkf[var] = " 0 "
+        else:
+            candidateSkf, dg = learnCandidate(
+                Xvar, Yvar, UniqueVars, PosUnate, NegUnate, samples, dg, ng, args, seed_candidates=imported_candidates)
 
     if imported_candidates:
         yset = set(Yvar)
@@ -411,6 +435,7 @@ def manthan():
     refine_var_log = {y: 0 for y in Yvar}
     selfsub = []
     selfsub_wires = {}
+    selfsub_refused = {}
     selfsub_dir = temp_path("selfsub")
 
     # Unate unit clauses are already included in cnfcontent (via qdimacs rewrite),
@@ -447,7 +472,7 @@ def manthan():
             cprint("c [manthan] verification check UNSAT")
             cprint("c [manthan] no more repair needed")
             cprint("c [manthan] number of repairs needed to converge", countRefine)
-            createSkolemfunction(temp_stem, Xvar, Yvar, output_path, selfsub=selfsub, selfsub_dir=selfsub_dir)
+            createSkolemfunction(temp_stem, Xvar, Yvar, output_path, selfsub=selfsub, selfsub_dir=selfsub_dir, formula_verilog=verilogformula)
             break
         if ret == 1:
             countRefine += 1
@@ -615,7 +640,18 @@ def manthan():
                 cprint("c [manthan] no skolem update applied for proposed repairs")
             for yvar in list(repairfunctions.keys()):
                 refine_var_log[yvar] = refine_var_log.get(yvar, 0) + 1
-                if refine_var_log[yvar] > args.selfsubthres and yvar not in selfsub:
+                if (refine_var_log[yvar] > args.selfsubthres and yvar not in selfsub
+                        and refine_var_log[yvar] >= 2 * selfsub_refused.get(yvar, 0)):
+                    # selfsub makes yvar read every other Y: only sound if none of them reads yvar,
+                    # and yvar must then come first so no later repair makes one read it
+                    dependents = y_dependents(temp_path(temp_stem + "_skolem.v"), Yvar, yvar) - set(selfsub)
+                    if dependents:
+                        selfsub_refused[yvar] = refine_var_log[yvar]
+                        if args.verbose:
+                            cprint("c [manthan] no selfsub for %s: would form a cycle through %s"
+                                   % (yvar, sorted(dependents)[:10]))
+                        continue
+                    YvarOrder = np.concatenate(([yvar], YvarOrder[YvarOrder != yvar]))
                     if len(selfsub) == 0:
                         os.makedirs(selfsub_dir, exist_ok=True)
                     selfsub.append(yvar)

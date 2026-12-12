@@ -621,6 +621,8 @@ def pick_top(mods, requested):
         if requested not in mods:
             raise Malformed("top module '%s' not found" % requested)
         return requested
+    if "SkolemFormula" in mods:
+        return "SkolemFormula"
     used = {i[0] for m in mods.values() for i in m.instances}
     roots = [n for n in mods if n not in used]
     if len(roots) != 1:

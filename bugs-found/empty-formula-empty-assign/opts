@@ -1,0 +1,1 @@
+--seed 638233 --preprocess 0 --weightedsampling 0 --selfsubthres 4 --hop 3 --clustersize 10 --weightedmaxsat --maxsamples 128

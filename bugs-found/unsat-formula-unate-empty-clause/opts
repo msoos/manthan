@@ -1,0 +1,1 @@
+--seed 590220 --unique 1 --multiclass 1 --weightedmaxsat --startfn learn

@@ -263,3 +263,61 @@ def load_selfsub_modules(selfsub, selfsub_dir):
             with open(false_path, "r") as f:
                 content += "\n" + f.read()
     return content
+
+
+def y_dependents(skolem_path, Yvar, target):
+    """Y vars whose current function reaches w<target> (o<target> counts as w<target>)."""
+    import re as _re
+    from checkSkolem import Parser, tokenize
+    with open(skolem_path) as f:
+        mods = Parser(tokenize(f.read())).modules()
+    yset = set(int(y) for y in Yvar)
+    graph = {}
+
+    def node_of(name, bit):
+        m = _re.fullmatch(r"o_bus(\d+)", name)
+        if m:
+            if bit is None:
+                return ["w%d" % v for v in range(int(m.group(1)) * 128 + 1, int(m.group(1)) * 128 + 129) if v in yset]
+            v = int(m.group(1)) * 128 + bit + 1
+            return ["w%d" % v] if v in yset else []
+        m = _re.fullmatch(r"o(\d+)", name)
+        if m and int(m.group(1)) in yset:
+            return ["w%s" % m.group(1)]
+        return [name]
+
+    def refs(e, out):
+        if e[0] == "ref":
+            out.extend(node_of(e[1], e[2]))
+        elif e[0] != "const":
+            for sub in e[1:]:
+                if isinstance(sub, tuple):
+                    refs(sub, out)
+        return out
+
+    for m in mods.values():
+        for lhs, bit, e, _ in m.assigns:
+            for n in node_of(lhs, bit):
+                graph.setdefault(n, set()).update(refs(e, []))
+        for _, _, conns, _, _ in m.instances:
+            names = [refs(e, []) for _, e in conns if e is not None]
+            if not names:
+                continue
+            for n in names[-1]:
+                graph.setdefault(n, set()).update(v for ns in names[:-1] for v in ns)
+    goal = "w%d" % target
+    deps = set()
+    for z in yset:
+        if z == target:
+            continue
+        seen, stack = set(), ["w%d" % z]
+        while stack:
+            n = stack.pop()
+            if n == goal:
+                deps.add(z)
+                break
+            if n in seen:
+                continue
+            seen.add(n)
+            stack.extend(graph.get(n, ()))
+    return deps

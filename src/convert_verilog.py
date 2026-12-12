@@ -178,7 +178,7 @@ def convert_verilog(input,cluster,dg):
 		declare_wire.append("wire tcount_%s;\n" % (itr))
 		assign_wire.append("assign tcount_%s = %s;\n" % (itr,temp_assign.strip("& ")))
 		outstr.append("tcount_%s" % (itr))
-	out_expr = " & ".join(outstr)
+	out_expr = " & ".join(outstr) if outstr else "1'b1"
 	out_expr = _wrap_assign(out_expr, indent="  ", max_terms=200)
 	outstr_line = "assign out = %s;\n" %(out_expr)
 
