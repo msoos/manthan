@@ -53,7 +53,7 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | C10 | bfss writes `<base>.v`, `_var.txt`, `_dep.txt`, `_varstoelim.txt`, `.qdimacs.noUnary` into the CWD and `_vardetails` next to the input: parallel runs on same-named inputs overwrite each other's files. | WRONG/CRASH | 2021 | ours e675e8c (private temp dir) | **process-dependent**, no deterministic reproducer: needs two concurrent runs in the same CWD |
 | C11 | Every run exited 0, including `failed` runs: cluster scripts cannot tell failure from success. | FALSE-SUCCESS | 2021 | ours e675e8c | any failing run; `repro.sh` checks the exit code |
 | C12 | `--maxrepairitr` limit check removed: the repair loop ignores the limit. | HANG | Kuldeep af3ebf8 | ours e675e8c | — |
-| C13 | QDIMACS with tabs, double spaces or indented lines: three separate parsers (`parse`, `convert_verilog`, the sampler CNF via string replace) and the rewritten prefix (`startswith("a")`) split on single spaces, giving a ValueError, KeyError or 0 samples. | CRASH / FALSE-FAIL | 2021; prefix rewrite Kuldeep 67aecf1 | ours (this commit) | `qdimacs-whitespace`, `qdimacs-whitespace-2` |
+| C13 | QDIMACS with tabs, double spaces or indented lines: three separate parsers (`parse`, `convert_verilog`, the sampler CNF via string replace) and the rewritten prefix (`startswith("a")`) split on single spaces, giving a ValueError, KeyError or 0 samples. | CRASH / FALSE-FAIL | 2021; prefix rewrite Kuldeep 67aecf1 | ours 5bae2f4 | `qdimacs-whitespace`, `qdimacs-whitespace-2` |
 
 ## Build / packaging
 
