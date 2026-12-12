@@ -28,3 +28,13 @@ build/
 *_vardetails
 /dependencies/manthan-preprocess/
 /dependencies/picosat/
+/dependencies/open-wbo/open-wbo
+/dependencies/open-wbo/open-wbo_release
+*.or
+*.od
+*.op
+/dependencies/picosat-src/picosat
+/dependencies/picosat-src/picogcnf
+/dependencies/picosat-src/picomcs
+/dependencies/picosat-src/picomus
+arch_flags
