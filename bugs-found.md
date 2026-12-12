@@ -53,19 +53,22 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | B3 | unique's nested `abc-fork-ufo` submodule URL stale ("not our ref"): needs `git submodule sync --recursive`. | ours e675e8c |
 | B4 | bfss build needs `libabc.a` built first and its binary is `bin/unate`, which the script did not look for. | ours e675e8c |
 | B5 | Fixed `-j` everywhere in build scripts. | ours e675e8c (`-j$(nproc)`) |
-| B6 | Dynamic `libabc.so` linking: `file_generation_cex` failed to load on the cluster ("Error in running file generation cex": 220 instances in 860498, 352 in 864426). | Mate (master-msoos) 297135c, 4045f17; moot now that all binaries are static |
-| B7 | numpy `MemoryError` building the sample matrix (generateSamples) in 860498. | Kuldeep b2b4cc4 (streamed samples, `--sample-mem-frac`) |
 
 ## Fixed by Kuldeep (Jan 26 – Feb 16 2026)
 
 PENDING: being filled in from the git history review (`d4fc32e..origin/manthan2`).
 
-## Cluster logs in ../arjun/build/data
+## Indicators from cluster logs (tracking only)
 
-| Run | Code | Limit | Solved | Main failure |
-|-----|------|-------|--------|--------------|
-| 860498 | early master-msoos | 3600s | 94 | 220 "Error in running file generation cex" (B6), numpy MemoryError (B7) |
-| 864426 | master-msoos | 3600s | 106 | 352 "Error in running file generation cex" (B6) |
-| 876346 | master-msoos 80fd81b, static ABC | 7200s | 142 | 348 timeouts, 39 strash failures from C2, 19 "could not synthesize" |
+Failures in these logs are not bugs on their own: they only point at where bugs may be. One becomes a
+bug when it leads to a wrong claim (e.g. "finished" with no or incorrect Skolem functions) or is
+reproduced and traced to a defect, at which point it moves to the tables above. Timeouts and
+memory-outs are not bugs unless they cause such a claim.
+
+| Run | Code | Limit | Solved | Indicators |
+|-----|------|-------|--------|------------|
+| 860498 | early master-msoos | 3600s | 94 | 220 "Error in running file generation cex" (dynamic `libabc.so` not loadable; Mate changed the linking in 297135c, 4045f17; all binaries are static now); numpy MemoryError in generateSamples (run stopped with an error, no false claim seen) |
+| 864426 | master-msoos | 3600s | 106 | 352 "Error in running file generation cex" (same linking issue) |
+| 876346 | master-msoos 80fd81b, static ABC | 7200s | 142 | 348 timeouts; 39 strash failures, traced to C2; 19 "could not synthesize" |
 
 None of these runs verified their outputs, so the "solved" counts are unchecked (see W1, W2, W4).

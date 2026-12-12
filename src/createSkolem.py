@@ -595,6 +595,7 @@ def verify(Xvar, Yvar, inputfile_name, verbose=0, debug_keep=False):
 		result = subprocess.run(cmd, cwd=abc_tmpdir,
 			stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
 		if result.returncode != 0:
+			cprint("c [verify] abc exit code %s" % result.returncode)
 			if verbose:
 				cprint("c [verify] abc stdout:", result.stdout.strip())
 				cprint("c [verify] abc stderr:", result.stderr.strip())

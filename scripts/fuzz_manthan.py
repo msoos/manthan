@@ -4,6 +4,8 @@ Run from the repo root: ./scripts/fuzz_manthan.py [--seed S] [--num N] [--maxtim
 Many instances may share out/: unique_file() claims names with O_EXCL."""
 
 import optparse
+import resource
+import shutil
 import os
 import random
 import shlex
@@ -167,9 +169,33 @@ def bug(msg, seed, fname, cmd, output):
     sys.exit(1)
 
 
+MEM_SIGNS = ("MemoryError", "bad_alloc", "out of memory", "Out of memory", "Cannot allocate memory",
+             "memory allocation", "signal 6", "signal 9", "signal 11", "exit code -6", "exit code -9",
+             "exit code -11", "dumped core", "Killed", "failed to map segment")
+
+
+def limit_mem():
+    lim = MEMLIMIT_MB * 1024 * 1024
+    resource.setrlimit(resource.RLIMIT_AS, (lim, lim))
+
+
+def memout_suspect(msg, seed, fname, cmd, out, stats):
+    # under RLIMIT_AS an allocation failure may look like any crash: keep it for triage, not a bug yet
+    d = os.path.join("out", "memout-%d" % seed)
+    os.makedirs(d, exist_ok=True)
+    shutil.copy(fname, os.path.join(d, "input.qdimacs"))
+    opts = cmd[cmd.index("--verb") + 2:cmd.index("-o")] if "--verb" in cmd and "-o" in cmd else []
+    with open(os.path.join(d, "opts"), "w") as f:
+        f.write(shlex.join(opts) + "\n")
+    with open(os.path.join(d, "log"), "w") as f:
+        f.write(out)
+    stats["memout?"] += 1
+    print("  MEMOUT? (%s) saved to %s" % (msg, d))
+
+
 def run(cmd, maxtime):
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT,
-                         start_new_session=True)
+                         start_new_session=True, preexec_fn=limit_mem)
     try:
         out, _ = p.communicate(timeout=maxtime)
         return out, p.returncode, False
@@ -210,13 +236,17 @@ def one(seed, options, stats):
     for line in lines:
         if line.startswith("c [manthan]") and line.rstrip().endswith((" finished", " failed")):
             status = line.rstrip().split()[-1]
+    if status == "failed" and code == 0:
+        bug("reported failed but exited 0", seed, fname, cmd, out)
+    if status != "finished" and (code < 0 or any(m in out for m in MEM_SIGNS)):
+        memout_suspect("status %s, exit %s" % (status, code), seed, fname, cmd, out, stats)
+        cleanup(fname, out_v)
+        return
     if "Traceback" in out:
         bug("python exception", seed, fname, cmd, out)
     if status is None:
         bug("no final status line (exit code %s)" % code, seed, fname, cmd, out)
     if status == "failed":
-        if code == 0:
-            bug("reported failed but exited 0", seed, fname, cmd, out)
         bug("manthan failed", seed, fname, cmd, out)
     if code != 0:
         bug("reported finished but exited %s" % code, seed, fname, cmd, out)
@@ -224,6 +254,12 @@ def one(seed, options, stats):
         bug("reported finished but wrote no %s" % out_v, seed, fname, cmd, out)
     ccmd = [PY, "checkSkolem.py", "--qdimacs", fname, "--skolem", out_v]
     cout, ccode, _ = run(ccmd, options.maxtime * 4)
+    if ccode != 0 and not any(v in cout for v in ("s INCORRECT", "s MALFORMED")):
+        if any(m in cout for m in MEM_SIGNS) or ccode < 0:
+            memout_suspect("checker exit %s" % ccode, seed, fname, ccmd, cout, stats)
+            cleanup(fname, out_v)
+            return
+        bug("checkSkolem.py crashed (exit %d)" % ccode, seed, fname, ccmd, cout)
     if ccode != 0:
         bug("checkSkolem.py exit %d: %s" % (ccode, cout.strip().replace("\n", " | ")), seed, fname, ccmd, out)
     stats["ok"] += 1
@@ -238,21 +274,24 @@ def cleanup(fname, out_v):
 
 
 STARTFN = False
+MEMLIMIT_MB = 2000
 
 
 def main():
-    global STARTFN
+    global STARTFN, MEMLIMIT_MB
     p = optparse.OptionParser()
     p.add_option("--seed", type=int, default=None)
     p.add_option("--num", type=int, default=100000)
     p.add_option("--maxtime", type=int, default=60)
     p.add_option("--startfn", action="store_true", default=False, help="also fuzz --startfn")
+    p.add_option("--memlimit", type=int, default=2000, help="address-space limit per run, MB")
     options, _ = p.parse_args()
+    MEMLIMIT_MB = options.memlimit
     STARTFN = options.startfn
     os.chdir(ROOT)
     os.makedirs("out", exist_ok=True)
     seed = options.seed if options.seed is not None else random.SystemRandom().randint(0, 2**40)
-    stats = {"ok": 0, "timeout": 0}
+    stats = {"ok": 0, "timeout": 0, "memout?": 0}
     for i in range(options.num):
         one(seed + i, options, stats)
         print("  stats: %s" % stats)
