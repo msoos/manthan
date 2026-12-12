@@ -267,6 +267,11 @@ def load_selfsub_modules(selfsub, selfsub_dir):
 
 def y_dependents(skolem_path, Yvar, target):
     """Y vars whose current function reaches w<target> (o<target> counts as w<target>)."""
+    from checkSkolem import deep
+    return deep(_y_dependents, skolem_path, Yvar, target)
+
+
+def _y_dependents(skolem_path, Yvar, target):
     import re as _re
     from checkSkolem import Parser, tokenize
     with open(skolem_path) as f:

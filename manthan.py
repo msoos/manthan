@@ -139,15 +139,26 @@ def _unique_in_child(qdimacs_list, Xvar, Yvar, dg, Unates):
     pid = os.fork()
     if pid == 0:
         os.close(rfd)
+        # any exit but os._exit runs atexit, which deletes the parent's run temp dir
         try:
-            res = unique_function(qdimacs_list, Xvar, Yvar, dg, Unates)
-            data = pickle.dumps(("ok", res[0], res[1], dg))
-        except MemoryError:
-            data = pickle.dumps(("err", "MemoryError"))
-        with os.fdopen(wfd, "wb") as w:
-            w.write(data)
-        sys.stdout.flush()
-        os._exit(0)
+            try:
+                # fault injection for the fuzzer: itp throws here when it runs out of memory
+                fault = os.environ.get("MANTHAN_UNIQUE_FAULT")
+                if fault == "raise":
+                    raise RuntimeError("injected unique fault")
+                if fault == "exit":
+                    sys.exit(3)
+                if fault == "abort":
+                    os.abort()
+                res = unique_function(qdimacs_list, Xvar, Yvar, dg, Unates)
+                data = pickle.dumps(("ok", res[0], res[1], dg))
+            except BaseException as e:
+                data = pickle.dumps(("err", "%s: %s" % (type(e).__name__, e)))
+            with os.fdopen(wfd, "wb") as w:
+                w.write(data)
+            sys.stdout.flush()
+        finally:
+            os._exit(0)
     os.close(wfd)
     with os.fdopen(rfd, "rb") as r:
         data = r.read()

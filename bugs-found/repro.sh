@@ -3,6 +3,7 @@
 set -u
 d=${1%/}
 opts=$(cat "$d/opts" 2>/dev/null || true)
+[ -f "$d/env" ] && export $(cat "$d/env")
 out=$(mktemp --suffix=.v)
 timeout "${TIMEOUT:-300}" python manthan.py --verb 1 $opts -o "$out" "$d/input.qdimacs" > "$d.log" 2>&1
 code=$?

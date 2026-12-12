@@ -7,6 +7,7 @@ import argparse
 import random
 import re
 import sys
+import threading
 
 from pysat.solvers import Solver
 
@@ -714,6 +715,29 @@ def check(qdimacs, skolem, sim=64, top=None, seed=0, verbose=False):
     return True, "ok"
 
 
+def deep(fn, *args):
+    """Run fn on a big-stack thread: parsing and lowering recurse once per nesting level, and
+    Manthan's repairs nest every function two parentheses deeper per repair."""
+    res = {}
+
+    def run():
+        try:
+            res["v"] = fn(*args)
+        except BaseException as e:
+            res["e"] = e
+    old = sys.getrecursionlimit()
+    sys.setrecursionlimit(max(old, 2000000))
+    threading.stack_size(1 << 30)
+    t = threading.Thread(target=run)
+    t.start()
+    t.join()
+    threading.stack_size(0)
+    sys.setrecursionlimit(old)
+    if "e" in res:
+        raise res["e"]
+    return res["v"]
+
+
 def main():
     ap = argparse.ArgumentParser(description=CHECKS, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--qdimacs", required=True)
@@ -723,9 +747,8 @@ def main():
     ap.add_argument("--top")
     ap.add_argument("-v", "--verbose", action="store_true")
     args = ap.parse_args()
-    sys.setrecursionlimit(100000)
     try:
-        ok, msg = check(args.qdimacs, args.skolem, args.sim, args.top, args.seed, args.verbose)
+        ok, msg = deep(check, args.qdimacs, args.skolem, args.sim, args.top, args.seed, args.verbose)
     except (Malformed, OSError, ValueError) as e:
         print("s MALFORMED")
         print("c [checkSkolem] %s" % e)

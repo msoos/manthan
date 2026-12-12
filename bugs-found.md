@@ -58,6 +58,8 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | C11 | Every run exited 0, including `failed` runs: cluster scripts cannot tell failure from success. | FALSE-SUCCESS | 2021 | ours e675e8c | any failing run; `repro.sh` checks the exit code |
 | C12 | `--maxrepairitr` limit check removed: the repair loop ignores the limit. | HANG | Kuldeep af3ebf8 | ours e675e8c | — |
 | C13 | QDIMACS with tabs, double spaces or indented lines: three separate parsers (`parse`, `convert_verilog`, the sampler CNF via string replace) and the rewritten prefix (`startswith("a")`) split on single spaces, giving a ValueError, KeyError or 0 samples. | CRASH / FALSE-FAIL | 2021; prefix rewrite Kuldeep 67aecf1 | ours 5bae2f4 | `qdimacs-whitespace`, `qdimacs-whitespace-2` |
+| C14 | Our selfsub loop guard (`y_dependents`) and our checker parse Verilog recursively. Every repair nests a function two parentheses deeper, so after ~100 repairs of one variable Manthan dies with `RecursionError` (3 runs in Trillium debug job 3101397). | CRASH | ours bb81e89 (guard); checker | ours (next commit): parsing runs on a big-stack thread | `selfsub-deep-nesting-recursion` (FAIL before: `RecursionError`) |
+| C15 | Our forked unique-extraction child caught only MemoryError. When `itp` throws (e.g. `RuntimeError: Caught an unknown exception!` on running out of memory), the child exits normally, Python's exit cleanup deletes the run temp dir the parent still uses, and the parent crashes with `FileNotFoundError` (small-seq-fixpoint-10 in job 3101397). | CRASH | ours 3e5c9a4 | ours (next commit): the child always leaves via `os._exit` | `unique-child-exception-deletes-tempdir` (fault injected with `MANTHAN_UNIQUE_FAULT=raise`; the old code has no hook). Natural trigger, **memory-dependent**: small-seq-fixpoint-10 `--startfn 0` under `ulimit -v 1500000` |
 
 ## Build / packaging
 
@@ -109,5 +111,6 @@ memory-outs are not bugs unless they cause such a claim.
 | 860498 | early master-msoos | 3600s | 94 | 220 "Error in running file generation cex" (dynamic `libabc.so` not loadable; Mate changed the linking in 297135c, 4045f17; all binaries are static now); numpy MemoryError in generateSamples (run stopped with an error, no false claim seen) |
 | 864426 | master-msoos | 3600s | 106 | 352 "Error in running file generation cex" (same linking issue) |
 | 876346 | master-msoos 80fd81b, static ABC | 7200s | 142 | 348 timeouts; 39 strash failures, traced to C2; 19 "could not synthesize" |
+| 3101397 | master-fixes df45d96, debugjob, 80 files × learn/0/1 | 300s | 14/21/22, all verified | 0 wrong claims; C14, C15 found; neclaftp2002 fails in all 3 configs on an ABC `Abc_ObjAddFanin` assertion reading the error formula (open); ceiling256's 66 MB output not checked within 300s |
 
-None of these runs verified their outputs, so the "solved" counts are unchecked (see W1, W2, W4).
+None of the runs before 3101397 verified their outputs, so their "solved" counts are unchecked (see W1, W2, W4).

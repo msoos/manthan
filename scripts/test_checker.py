@@ -92,6 +92,10 @@ MALFORMED_QD = "p cnf 2 1\na 1 0\ne 2 0\n1 2 0\n"
 QD1 = MALFORMED_QD  # forall x1 exists y2: (x1 | y2); correct: y2 = 1 or y2 = ~x1
 QD2 = "p cnf 3 2\na 1 0\ne 2 3 0\n1 2 0\n-1 3 0\n"  # y2 = ~x1 ok, y3 must be 1 when x1
 LONG = " | ".join(["i1"] * 20000)
+# nesting as Manthan builds it, two parentheses per repair
+DEEP = "i1"
+for _ in range(20000):
+    DEEP = "(( %s ) | ( i1 ))" % DEEP
 
 # name: (qdimacs, verilog, truth) with truth "correct", "incorrect" or "malformed"
 TARGETED = {
@@ -103,6 +107,7 @@ TARGETED = {
     "ports_permuted_correct": (QD1, "module SkolemFormula(o2, i1); output o2; input i1; assign o2 = ~i1; endmodule", "correct"),
     "missing_y_output": (QD2, "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = ~i1; endmodule", "malformed"),
     "outputs_swapped_names": (QD2, "module SkolemFormula(i1, o3, o2); input i1; output o3; output o2; assign o2 = ~i1; assign o3 = 1'b1; endmodule", "correct"),
+    "deep_nesting_correct": (QD1, "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = %s | 1'b1; endmodule" % DEEP, "correct"),
     "long_equation_correct": (QD1, "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = %s | 1'b1; endmodule" % LONG, "correct"),
     "qdimacs_double_space": ("p cnf 2 1\na 1 0\ne 2 0\n1  2 0\n", "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b1; endmodule", "correct"),
     "qdimacs_tabs": ("p cnf 2 1\na 1 0\ne 2 0\n1\t2\t0\n", "module SkolemFormula(i1, o2); input i1; output o2; assign o2 = 1'b1; endmodule", "correct"),

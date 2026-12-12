@@ -104,6 +104,30 @@ def gen_planted(rng):
     return nx + ny, cls, list(range(1, nx + 1))
 
 
+def gen_parity(rng):
+    """y1 = parity of k X vars, clause per X assignment: every repair fixes one assignment, so one
+    variable gets ~2^(k-1) repairs and its function nests deeply. Other Y read y1, so selfsub of y1 is
+    refused and the nesting keeps growing."""
+    k = rng.randint(8, 9)
+    y1 = k + 1
+    cls = []
+    for a in range(2 ** k):
+        bits = [(a >> i) & 1 for i in range(k)]
+        cls.append([-(i + 1) if b else (i + 1) for i, b in enumerate(bits)] + [y1 if sum(bits) % 2 else -y1])
+    avail = list(range(1, k + 2))
+    y = y1
+    for _ in range(rng.randint(1, 5)):
+        y += 1
+        a = y1 * rng.choice([1, -1])
+        b = rng.choice(avail) * rng.choice([1, -1])
+        if rng.random() < 0.5:
+            cls += [[-y, a], [-y, b], [y, -a, -b]]
+        else:
+            cls += [[-y, a, b], [-y, -a, -b], [y, -a, b], [y, a, -b]]
+        avail.append(y)
+    return y, cls, list(range(1, k + 1))
+
+
 def pick_x(rng, nvars):
     all_vars = list(range(1, nvars + 1))
     if rng.choice([True, False]):
@@ -206,9 +230,9 @@ def memout_suspect(msg, seed, fname, cmd, out, stats):
     print("  MEMOUT? (%s) saved to %s" % (msg, d))
 
 
-def run(cmd, maxtime):
+def run(cmd, maxtime, env=None):
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, cwd=ROOT,
-                         start_new_session=True, preexec_fn=limit_mem)
+                         start_new_session=True, preexec_fn=limit_mem, env=env)
     try:
         out, _ = p.communicate(timeout=maxtime)
         return out, p.returncode, False
@@ -221,9 +245,11 @@ def run(cmd, maxtime):
 def one(seed, options, stats):
     rng = random.Random(seed)
     fname = unique_file("fuzzTest")
-    gen = rng.choice(["brummayer", "brummayer", "planted"])
+    gen = options.gen or rng.choice(["brummayer", "brummayer", "planted", "parity"])
     if gen == "planted":
         nvars, cls, X = gen_planted(rng)
+    elif gen == "parity":
+        nvars, cls, X = gen_parity(rng)
     else:
         nvars, cls = gen_brummayer(rng, fname)
         if nvars < 2:
@@ -232,13 +258,25 @@ def one(seed, options, stats):
         X = pick_x(rng, nvars)
     write_qdimacs(fname, nvars, cls, X, rng)
     out_v = fname[:-len(".qdimacs")] + "_skolem.v"
-    cmd = [PY, "manthan.py", "--verb", "1"] + gen_opts(rng) + ["-o", out_v, fname]
-    print("Seed %d gen=%s vars=%d cls=%d |X|=%d: %s" % (seed, gen, nvars, len(cls), len(X), shlex.join(cmd)))
+    opts = gen_opts(rng)
+    if gen == "parity":
+        # unique extraction would define y1 outright; the selfsub check must come after deep nesting
+        opts += ["--unique", "0", "--selfsubthres", str(rng.randint(110, 200))]
+        if rng.random() < 0.8:
+            opts += ["--startfn", rng.choice(["0", "1"])]
+    cmd = [PY, "manthan.py", "--verb", "1"] + opts + ["-o", out_v, fname]
+    env = None
+    fault = ""
+    if rng.random() < options.inject:
+        fault = rng.choice(["raise", "exit", "abort"])
+        env = dict(os.environ, MANTHAN_UNIQUE_FAULT=fault)
+    print("Seed %d gen=%s vars=%d cls=%d |X|=%d%s: %s" % (
+        seed, gen, nvars, len(cls), len(X), " fault=" + fault if fault else "", shlex.join(cmd)))
     sys.stdout.flush()
     if os.path.exists(out_v):
         os.unlink(out_v)
     t = time.time()
-    out, code, timed_out = run(cmd, options.maxtime)
+    out, code, timed_out = run(cmd, options.maxtime, env)
     if timed_out:
         stats["timeout"] += 1
         print("  timeout after %.1fs" % (time.time() - t))
@@ -298,6 +336,9 @@ def main():
     p.add_option("--maxtime", type=int, default=60)
     p.add_option("--startfn", action="store_true", default=False, help="also fuzz --startfn")
     p.add_option("--memlimit", type=int, default=2000, help="address-space limit per run, MB")
+    p.add_option("--gen", choices=["brummayer", "planted", "parity"], help="only this generator")
+    p.add_option("--inject", type=float, default=0.1,
+                 help="probability of making unique extraction's child fail (MANTHAN_UNIQUE_FAULT)")
     options, _ = p.parse_args()
     MEMLIMIT_MB = options.memlimit
     STARTFN = options.startfn
