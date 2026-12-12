@@ -34,15 +34,22 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Fuzzer runs memory-limited (`--memlimit`); memouts are kept for triage, not counted
   as bugs.
 
+- Trillium: built from rsync (`howto-test-on-trillium.md`), all reproducers PASS there.
+  `pbs-scripts/creator_manthan.sh` runs learn/0/1 and checks every output; debug job 3101397
+  (80 files, 300 s): 14/21/22 solved and verified, 0 wrong claims, found C14 and C15 (fixed).
+- `scripts/get_data_manthan.py`: cluster results into `manthan.sqlite3`.
+- Fuzzer re-triggers C14 (parity generator) and C15 (`MANTHAN_UNIQUE_FAULT` injection).
+
 ## WIP
-- Fuzzing the current code: stopped by earlyoom (RLIMIT_AS is per process, so a run's ABC/cmsgen
-  children each got their own 1.5 GB). Relaunch inside one `systemd-run --user --scope -p MemoryMax=` cap.
+- `creator_manthan.sh` before the next debugjob: work dir and TMPDIR on node-local
+  `$SLURM_TMPDIR` (runs were I/O-bound on `$SCRATCH`), `PYTHONUNBUFFERED=1` (killed runs lost
+  their log tails), `timeout` instead of `doalarm` so the whole process group dies.
 
 ## Todo
+- neclaftp2002: ABC `Abc_ObjAddFanin` assertion on the error formula, all 3 configs (reports
+  failure, not success).
+- Re-sync `~/manthan` on Trillium, rerun the debugjob, then the full run (`debug=0`).
+- Fuzzing the current code in one `systemd-run` memory cap.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.
-- Spot-check the master-msoos linking issue on a clean checkout.
 - `build_dependencies_macos.sh`: apply the bfss patches too.
-- Cluster: propose edits to `../pbs-scripts/creator_manthan.sh` (3 configs:
-  `--startfn learn/0/1`; `checkSkolem.py` on every output, verdict in the log).
-  Not applied without asking; no full runs from this machine.
