@@ -35,7 +35,8 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
   as bugs.
 
 ## WIP
-- Fuzzing the current code 6-wide at 1.5 GB per run (this box has 32 GB, shared).
+- Fuzzing the current code: stopped by earlyoom (RLIMIT_AS is per process, so a run's ABC/cmsgen
+  children each got their own 1.5 GB). Relaunch inside one `systemd-run --user --scope -p MemoryMax=` cap.
 
 ## Todo
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
