@@ -13,7 +13,8 @@ import src.Utils as Utils
 class DefinabilityChecker:
   
   def __init__(self, formula, existentials):
-    self.max_variable = Utils.maxVarIndex(formula)
+    # existentials missing from every clause must count too, or the selector ranges overlap
+    self.max_variable = max([Utils.maxVarIndex(formula)] + [abs(v) for v in existentials])
     variables = {abs(l) for clause in formula for l in clause}
     self.renaming = {v: v + self.max_variable for v in variables}
     # Create copy of 'formula' for second part.
