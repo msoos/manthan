@@ -1,110 +1,60 @@
-## Manthan: A Data-Driven Approach for Boolean Functional Synthesis
-Manthan takes in an F(X, Y) formula and returns a Boolean function \Psi such that
-\exists Y F(X, Y) = F(X, \Psi(X)). It combines machine learning, constrained
-sampling, and automated reasoning.
+# Manthan, with its bugs fixed
 
-Learn more in the [CAV-20 paper](https://priyanka-golia.github.io/publication/cav20-manthan/cav20-manthan.pdf)
-and [ICCAD-21 paper](https://arxiv.org/pdf/2108.05717.pdf).
+This is a fork of [meelgroup/manthan](https://github.com/meelgroup/manthan) (from `origin/manthan2`,
+cb1a1e7) that fixes every bug we found in it. It also adds an independent checker for its output,
+a fuzzer, and an option to start from constant functions instead of learned ones.
 
-## Quick start
+Manthan reads a QDIMACS formula ∀X ∃Y F(X,Y) and writes Skolem functions Y = f(X) as Verilog.
 
-System prerequisites:
+- [bugs-found.md](bugs-found.md): every bug, where it came from, and who fixed it. Includes the wrong
+  answers reported as success, the malformed output and the crashes. Each bug has a reproducer in
+  [bugs-found/](bugs-found/).
+- [bugs-in-checker.md](bugs-in-checker.md): what the upstream output checker missed or got wrong.
 
-- macOS: `brew install cmake gmp boost`
-- Ubuntu: `sudo apt-get install -y build-essential cmake git pkg-config libgmp-dev zlib1g-dev libreadline-dev libboost-dev libboost-program-options-dev`
+## Build
 
-Create a virtual environment, install Python requirements, and build dependencies:
+Prerequisites: cmake, gcc, gmp, boost (program_options), zlib.
 
 ```bash
-python3.13 -m venv manthan-venv
+python3 -m venv manthan-venv
 source manthan-venv/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-./scripts/setup.sh --build
+pip install -r requirements.txt
+scripts/build_dependencies_linux.sh
 ```
 
-If you want to clean and rebuild dependencies:
+The build applies our patches to ABC and bfss (`dependencies/patches/`).
+
+## Run
 
 ```bash
-./scripts/setup.sh --clean
-./scripts/setup.sh --build
+python manthan.py -o out.v input.qdimacs
+python checkSkolem.py --qdimacs input.qdimacs --skolem out.v
 ```
 
-To pull fresh changes in dependencies before rebuilding:
+`manthan.py` exits 0 only when it finishes with functions written. `--startfn learn|0|1` sets the
+starting functions: learned from samples (the default), or constant 0 or 1 for every variable,
+with no sampling or learning at all. Everything after that is the same in all three modes.
+
+`checkSkolem.py` uses neither ABC nor any Manthan code. It exits 0 for correct functions, 1 for
+incorrect ones and 2 for malformed output. `--help` lists what it checks.
+
+## Testing
 
 ```bash
-./scripts/setup.sh --update
+bugs-found/repro.sh bugs-found/<dir>          # one reproducer; prints PASS when the bug is fixed
+scripts/fuzz_manthan.py --num 100 --memlimit 1500
+scripts/test_checker.py                       # checker against brute force and malformed circuits
 ```
 
-## Usage
+## Papers whose results should be retracted
 
-```bash
-python manthan.py <qdimacs input>
-```
+Run as released (September 2021, d4fc32e), Manthan reports success on wrong Skolem functions:
+faulty verification queries come back UNSAT and end the repair loop early. It also writes circuits
+that differ from the ones it verified, and claims success without writing any output. It never
+checked its own output independently. See [bugs-found.md](bugs-found.md). The upstream README now
+concedes implementation bugs and that the published numbers could not be reproduced.
 
-To disable any of these flags, pass `0`:
-
-```bash
-python manthan.py --preprocess=0 --unique=0 --multiclass=0 --lexmaxsat=0 <qdimacs input>
-```
-
-Each of these options defaults to `1`, and specifying the flag without a value
-still enables it (e.g., `--preprocess` is the same as `--preprocess=1`).
-
-
-To see a detailed list of available options:
-
-```bash
-python manthan.py [options]  <inputfile qdimacs> 
-```
-```
-python manthan.py --help
-```
-## Skolem checker
-
-Use the independent Skolem checker to validate a generated `*_skolem.v` against the original QDIMACS:
-
-```
-python checkSkolem.py --qdimacs <input.qdimacs> --skolem <input>_skolem.v
-```
-
-## Smoke test
-
-After setup, run:
-
-```bash
-python manthan.py benchmarks/max64.qdimacs --maxsamples=10 --maxrepairitr=10 --adaptivesample=0 --weightedsampling=0
-```
-
-## Benchmarks
-Some benchmarks are available in the `benchmarks` directory. 
-
-Full list of benchmarks used for our experiments is available [here](https://zenodo.org/record/3892859#.XuTB2XUzZhE). The dataset includes qdimacs and verilog benchmarks. 
-
-## Issues and questions
-Please [create a new issue](https://github.com/meelgroup/manthan/issues).
-
-## How to Cite
-```
-@inproceedings{GRM20,
-author={Golia, Priyanka and  Roy, Subhajit and  Meel, Kuldeep S.},
-title={Manthan: A Data-Driven Approach for Boolean Function Synthesis},
-booktitle={Proceedings of International Conference on Computer-Aided Verification (CAV)},
-month={7},
-year={2020}
-}
-
-@inproceedings{GSRM21,
-author={Golia, Priyanka and  Slivovsky, Friedrich and Roy, Subhajit and  Meel, Kuldeep S.},
-title={Engineering an Efficient Boolean Functional Synthesis Engine},
-booktitle={Proceedings of International Conference On Computer Aided Design (ICCAD)},
-month={7},
-year={2021}
-}
-
-```
-
-## Contributors
-* Priyanka Golia (pgoila@cse.iitk.ac.in)
-* Subhajit Roy (subhajit@cse.iitk.ac.in)
-* Kuldeep Meel (meel@comp.nus.edu.sg)
+- P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
+  CAV 2020.
+- P. Golia, F. Slivovsky, S. Roy, K. S. Meel. *Engineering an Efficient Boolean Functional Synthesis
+  Engine.* ICCAD 2021.
