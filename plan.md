@@ -41,9 +41,8 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Fuzzer re-triggers C14 (parity generator) and C15 (`MANTHAN_UNIQUE_FAULT` injection).
 
 ## WIP
-- `creator_manthan.sh` before the next debugjob: work dir and TMPDIR on node-local
-  `$SLURM_TMPDIR` (runs were I/O-bound on `$SCRATCH`), `PYTHONUNBUFFERED=1` (killed runs lost
-  their log tails), `timeout` instead of `doalarm` so the whole process group dies.
+- Second debugjob with the fixed `creator_manthan.sh` (node-local work dir, unbuffered logs,
+  `timeout` killing the process group).
 
 ## Todo
 - neclaftp2002: ABC `Abc_ObjAddFanin` assertion on the error formula, all 3 configs (reports

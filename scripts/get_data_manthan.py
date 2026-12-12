@@ -48,7 +48,7 @@ def parse_time(text, r):
         return
     m = re.search(r'Command being timed: "(.+)"', text)
     if m:
-        r["call"] = re.sub(r"^\./doalarm -t real \d+ ", "", m.group(1))
+        r["call"] = re.sub(r"^(\./doalarm -t real|timeout -k \d+) \d+ ", "", m.group(1))
         s = re.search(r"--startfn (\S+)", m.group(1))
         r["startfn"] = s.group(1) if s else "learn"
     m = re.search(r"terminated by signal (\d+)", text)
@@ -125,7 +125,7 @@ def classify(r, log):
     v = r.get("verified")
     if finished:
         r["status"] = "finished"
-    elif r["signal"] in (14, 9):
+    elif r["signal"] in (14, 9) or r.get("exit_code") in (124, 137):
         r["status"] = "timeout"
     elif re.search(r"MemoryError|bad_alloc|Cannot allocate memory", log) or r["signal"] in (6, 11):
         r["status"] = "memout?"
