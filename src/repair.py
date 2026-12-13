@@ -350,7 +350,7 @@ def findUnsatCore(repairYvar, repaircnf, Xvar, Yvar, Count_Yvar, inputfile_name,
         return ret, model, [], []   
 
 
-def repair(repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, inputfile_name, args, flagRC2):
+def repair(repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, inputfile_name, args, flagRC2, forbidden_Y=None):
     modelyp = sigma[2]
     modelx = sigma[0]
 
@@ -398,6 +398,9 @@ def repair(repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, inp
                     repairYvar += "%s 0\n" %(yjvar)
             count_Yvar += 1
         
+        if forbidden_Y and repairvar in forbidden_Y:
+            allowed_Y = [y for y in allowed_Y if y not in forbidden_Y[repairvar]]
+
         if args.verbose:
             cprint("c [repair] repairing %s" %(repairvar))
         

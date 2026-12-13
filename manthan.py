@@ -131,6 +131,12 @@ def _non_selfsub_fallback_candidates(YvarOrder, Unates, UniqueVars, selfsub_wire
 
 
 
+def selfsub_readers(skolem_path, Yvar, ind, selfsub):
+    # A selfsub module reads Y vars that later selfsubs moved ahead of it in YvarOrder. When the
+    # fallback re-enables direct repair of a selfsub var, its beta must not read those back.
+    return {int(y): y_dependents(skolem_path, Yvar, int(y)) for y in ind if int(y) in selfsub}
+
+
 def _unique_in_child(qdimacs_list, Xvar, Yvar, dg, Unates):
     # avy/minisat abort() on some inputs (proof validation asserts): a crash must not take manthan down
     import pickle
@@ -620,7 +626,8 @@ def manthan():
                 cprint("c [manthan] variables undergoing refinement", ind)
 
             lexflag, repairfunctions = repair(
-                repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, temp_stem, args, args.lexmaxsat == 1)
+                repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, temp_stem, args, args.lexmaxsat == 1,
+                selfsub_readers(temp_path(temp_stem + "_skolem.v"), Yvar, ind, selfsub))
 
             if lexflag:
                 cprint("c [manthan] calling rc2 to find another set of candidates to repair")
@@ -656,7 +663,8 @@ def manthan():
                 if args.verbose == 1:
                     cprint("c [manthan] number of candidates undergoing repair iterations", len(ind))
                 lexflag, repairfunctions = repair(
-                    repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, temp_stem, args, 0)
+                    repaircnf, ind, Xvar, Yvar, YvarOrder, UniqueVars, Unates, sigma, temp_stem, args, 0,
+                    selfsub_readers(temp_path(temp_stem + "_skolem.v"), Yvar, ind, selfsub))
             if not repairfunctions:
                 if len(ind) > 0:
                     newly_blocked = [int(v) for v in ind]
