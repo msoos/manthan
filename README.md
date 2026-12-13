@@ -34,14 +34,19 @@ claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constan
 
 ## Papers affected
 
-- P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
-  CAV 2020.
 - P. Golia, F. Slivovsky, S. Roy, K. S. Meel. *Engineering an Efficient Boolean Functional Synthesis
   Engine.* ICCAD 2021.
 
-Their headline method, learning, does worse than not learning at all (above). Run as released
+The headline method, learning, does worse than not learning at all (above). Run as released
 (September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
-verification queries come back UNSAT and end the repair loop early, reporting "success".
+verification queries come back UNSAT and end the repair loop early, reporting "success",
+leading to incorrect evaluation and incorrect claim about learning.
+
+It is further likely that the following paper is affected in a similar way, but the code of
+this version of Manthan has not, to our knowledge, bee made open-source:
+
+- P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
+  CAV 2020.
 
 ## Bugs found
 
