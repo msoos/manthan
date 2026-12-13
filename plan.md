@@ -41,20 +41,15 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Fuzzer re-triggers C14 (parity generator) and C15 (`MANTHAN_UNIQUE_FAULT` injection).
 
 ## WIP
-- Full run 3102243 (593 files, 3600 s): 140/174/178 solved and verified; 9 wrong claims found
-  by the checker = W7 (our split), fixed with C16 in ebce706. Rerun needed for the 11 inputs with
-  2000+-literal clauses and the 20 C16 crashes, or the whole run.
-- 101 false failures from the 9 GB limit: ABC segfaults reading the error formula (87, all at
-  >=7 GB) and open-wbo without an answer (14). Same limit for all configs, but they hit the
-  constant starts most (selfsub makes big formulas).
+- Clean full run 3109490 (ebce706, 18 GB): 147/178/180 solved and verified, 0 wrong claims, 0
+  crashes. README and `test.md` use it. 18 GB solved none of the 9 GB memory failures: the
+  constant starts' repaired functions keep growing.
 
 ## Todo
 - neclaftp2002 and neclaftp4001 (~730 MB, cheap to debug): ABC `Abc_ObjAddFanin` assertion on
   the error formula, all 3 configs (reports failure, not success).
-- Full rerun with ebce706: 18 GB per run, 20 nodes x 40 tasks (pbs-scripts b7fbdd6). Re-sync
-  `~/manthan` and pbs-scripts on Trillium (no rebuild), then sbatch. Synced; `debugjob
-  run-manthan-smoke.slurm` (3109458): split test and 23/23 reproducers PASS on Trillium.
-  Submitted as job 3109490; tracked in `test.md`.
+- `checkSkolem.py` on 200+ MB outputs: subtraction512 (206 MB) gave no verdict within 3600 s,
+  subtraction1024 (730 MB) hit `MemoryError` in the tokenizer (the whole token list is kept).
 - Fuzzing the current code in one `systemd-run` memory cap.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.

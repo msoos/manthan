@@ -5,8 +5,8 @@ Y = f(X) as Verilog. Its central idea is to learn candidate functions from sampl
 with counterexamples. This fork of [meelgroup/manthan](https://github.com/meelgroup/manthan) (from
 `origin/manthan2`, cb1a1e7) fixes every bug we found and checks every output independently.
 
-The results indicate that the learning only slows Manthan down. Starting from constant functions,
-with no sampling or learning at all, solves more instances than the papers' method.
+The results show that on our benchmarks the learning only slows Manthan down. Starting from constant
+functions, with no sampling or learning at all, solves more instances than the papers' method.
 
 ## Learning against constant starting functions
 
@@ -15,24 +15,25 @@ papers' method), or constant 0 or 1 for every variable. Everything after that is
 
 | `--startfn` | solved, verified | PAR2 (s) |
 |-------------|------------------|----------|
-| learn (the papers' method) | 140 | 5545 |
-| 0 | 174 | 5136 |
-| 1 | 178 | 5078 |
+| learn (the papers' method) | 147 | 5468 |
+| 0 | 178 | 5084 |
+| 1 | 180 | 5053 |
 
-593 instances, 3600 s, every output checked by `checkSkolem.py`. Trillium job 3102243; all runs
-are in [test.md](test.md).
+593 instances, 3600 s, 18 GB, every output checked by `checkSkolem.py`: no wrong claims, no
+crashes. Trillium job 3109490; all runs are in [test.md](test.md).
 
-- A constant start solves 66 instances that learning does not. Learning solves 16 that neither
+- A constant start solves 61 instances that learning does not. Learning solves 17 that neither
   constant solves.
-- In 61 of those 66, the learned functions send the repair loop into a timeout.
+- In 60 of those 61, the learned functions send the repair loop into a timeout.
 - Leaving out the instances where every variable is unate or uniquely defined, so that nothing is
-  learned: 67 solved with learning, 101 and 104 with constants.
-- Learning is not faster where all three solve either: 9817 s in total, against 6391 s and 10016 s.
-- The memory limit was 9 GB per run, and 101 runs failed by exceeding it, nearly all of them with
-  constant starts. So the gap is, if anything, larger.
-- 11 inputs gave no valid result because of a bug in our own fix (W7 in
-  [bugs-found.md](bugs-found.md), caught by the checker), and 20 runs crashed on C16. A rerun with
-  both fixed and an 18 GB limit is job 3109490.
+  learned: 72 solved with learning, 103 and 105 with constants.
+- Learning is not faster where all three solve either: 14798 s in total, against 9626 s and
+  12913 s.
+- The constant starts lose 56 and 35 runs to memory (ABC reading the error formula at 18 GB),
+  learning 1. Doubling the limit from 9 GB solved none of these: the repaired functions keep
+  growing.
+- The earlier run 3102243 (9 GB, before the W7 and C16 fixes) gave the same picture: 140 against
+  174 and 178.
 
 ## Papers whose results should be retracted
 
