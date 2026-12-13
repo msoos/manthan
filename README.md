@@ -17,14 +17,23 @@ counts each formula once, out of 554.
 `--startfn learn|0|1` sets the starting functions: learned from samples (the default and the
 papers' method), or constant 0 or 1 for every variable. Everything after that is the same.
 
-| `--startfn` | solved, verified | PAR2 (s) |
-|-------------|------------------|----------|
-| learn (the papers' method) | 147 | 5346 |
-| 0 | 170 | 5016 |
-| 1 | 180 | 4902 |
+| | solved in 3600 s | solved in 7200 s | formulas | outputs checked |
+|-|------------------|------------------|----------|-----------------|
+| Manthan, CAV 2020 paper (claimed) | 347 | 356 | 609 files | no |
+| Manthan2, ICCAD 2021 paper (claimed) | 501 | 509 | 609 files | no |
+| this fork, `--startfn learn` (the papers' method) | **147** | | 554 distinct | yes |
+| this fork, `--startfn 0` | **170** | | 554 distinct | yes |
+| this fork, `--startfn 1` | **180** | | 554 distinct | yes |
 
-554 distinct formulas, 3600 s, 18 GB, every output checked by `checkSkolem.py`: no wrong claims, no
-crashes. All runs are in [test.md](test.md).
+The papers ran for 7200 s with 4 GB per run, on all 609 files, so each duplicate counts again
+(below). The 3600 s counts are read from the vector data of their cactus plots (Fig. 5 in both):
+Manthan's 347th formula took 3557 s and its 348th 4245 s; Manthan2's 501st took 3481 s and its
+502nd 3974 s. The ICCAD paper plots the same Manthan curve as the CAV paper. Both papers are in
+[papers/](papers).
+
+Our runs: 554 distinct formulas, 3600 s, 18 GB, every output checked by `checkSkolem.py`: no wrong
+claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constants. All runs are in
+[test.md](test.md).
 
 - Leaving out the formulas where every variable is unate or uniquely defined, so that nothing is
   learned: 72 solved with learning, 95 and 105 with constants.
