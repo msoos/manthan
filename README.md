@@ -78,6 +78,8 @@ sampling, no learning, everything after that the same) solves more:
   [bugs-found.md](bugs-found.md), caught by the checker), and 20 runs crashed on C16. A rerun with
   both fixed and an 18 GB limit is job 3109490.
 
+The papers:
+
 - P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
   CAV 2020.
 - P. Golia, F. Slivovsky, S. Roy, K. S. Meel. *Engineering an Efficient Boolean Functional Synthesis
