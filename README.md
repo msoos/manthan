@@ -24,7 +24,7 @@ papers' method), or constant 0 or 1 for every variable. Everything after that is
 | 1 | 180 | 4902 |
 
 554 distinct formulas, 3600 s, 18 GB, every output checked by `checkSkolem.py`: no wrong claims, no
-crashes. Trillium job 3109490; all runs are in [test.md](test.md).
+crashes. All runs are in [test.md](test.md).
 
 - Leaving out the formulas where every variable is unate or uniquely defined, so that nothing is
   learned: 72 solved with learning, 95 and 105 with constants.
@@ -165,4 +165,3 @@ scripts/fuzz_manthan.py --num 100 --memlimit 1500
 scripts/test_checker.py                       # checker against brute force and malformed circuits
 ```
 
-[howto-test-on-trillium.md](howto-test-on-trillium.md) covers cluster runs.
