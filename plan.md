@@ -41,15 +41,16 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Fuzzer re-triggers C14 (parity generator) and C15 (`MANTHAN_UNIQUE_FAULT` injection).
 
 ## WIP
-- Clean full run 3109490 (ebce706, 18 GB): 147/178/180 solved and verified, 0 wrong claims, 0
+- Clean full run 3109490 (ebce706, 18 GB): 147/170/180 solved and verified on the 554 distinct
+  formulas (`~/inputfiles/synth` has 593 files, 39 byte-identical copies, see
+  `scripts/synth-duplicates.txt` and meelgroup/manthan#27), 0 wrong claims, 0
   crashes. README and `test.md` use it. 18 GB solved none of the 9 GB memory failures: the
   constant starts' repaired functions keep growing.
 
 ## Todo
-- neclaftp2002 and neclaftp4001 (~730 MB, cheap to debug): ABC `Abc_ObjAddFanin` assertion on
-  the error formula, all 3 configs (reports failure, not success).
 - `checkSkolem.py` on 200+ MB outputs: subtraction512 (206 MB) gave no verdict within 3600 s,
   subtraction1024 (730 MB) hit `MemoryError` in the tokenizer (the whole token list is kept).
-- Fuzzing the current code in one `systemd-run` memory cap.
+- Fuzzing the current code in one `systemd-run` memory cap: running; found W8, C17 (and M6 via neclaftp4001).
+- Remove the 39 duplicate files from `~/inputfiles/synth` on Trillium, or keep skipping them in the parser.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.
