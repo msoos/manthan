@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Parse creator_manthan.sh results (out-manthan-<job>-<N>/) into manthan.sqlite3, table `manthan`.
-Reads plain or .xz files, no need to unxz. Usage: get_data_manthan.py [--files 'out-manthan-<job>-*/*'] [--recreate | --reparse]"""
+Reads plain or .xz files, no need to unxz. Skips the inputs listed in synth-duplicates.txt. Usage: get_data_manthan.py [--files 'out-manthan-<job>-*/*'] [--recreate | --reparse]"""
 
 import argparse
 import glob
@@ -216,10 +216,15 @@ def main():
     ap.add_argument("--reparse", action="store_true", help="replace the entries of the given directories")
     args = ap.parse_args()
 
+    dups = set()
+    with open(os.path.join(os.path.dirname(os.path.realpath(__file__)), "synth-duplicates.txt")) as f:
+        for line in f:
+            if not line.startswith("#"):
+                dups.add(line.split("\t")[0])
     runs = set()
     for f in glob.glob(args.files):
         m = re.match(r"(.+)\.(out_manthan|timeout_manthan)(\.xz)?$", os.path.basename(f))
-        if m:
+        if m and m.group(1) not in dups:
             runs.add((os.path.dirname(f), m.group(1)))
     if not runs:
         print("No runs matched %s" % args.files)
@@ -229,6 +234,7 @@ def main():
     if args.reparse:
         for d in {os.path.basename(d) for d, _ in runs}:
             conn.execute("DELETE FROM manthan WHERE dirname = ?", (d,))
+    conn.executemany("DELETE FROM manthan WHERE fname = ?", [(d,) for d in dups])
     existing = set(conn.execute("SELECT dirname, fname FROM manthan"))
     names = [c for c, _ in COLUMNS]
     sql = "INSERT INTO manthan (%s) VALUES (%s)" % (", ".join(names), ", ".join("?" * len(names)))
