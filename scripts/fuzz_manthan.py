@@ -164,9 +164,23 @@ def pick_x(rng, nvars):
     return sorted(rng.sample(all_vars, num))
 
 
-def write_qdimacs(fname, nvars, cls, X, rng):
+def sparse_ids(seed, nvars):
+    # own generator, so existing seeds keep their instances
+    r = random.Random(seed * 7919 + 17)
+    if r.random() >= 0.25:
+        return None
+    return dict(zip(range(1, nvars + 1), r.sample(range(1, nvars * r.choice([2, 5, 50]) + 1), nvars)))
+
+
+def write_qdimacs(fname, nvars, cls, X, rng, ren=None):
     xs = set(X)
     Y = [v for v in range(1, nvars + 1) if v not in xs]
+    if ren:
+        # ids with gaps: unique extraction's helper names collided when 5*(|X|+|Y|) < 5*maxvar
+        X = [ren[v] for v in X]
+        Y = [ren[v] for v in Y]
+        cls = [[ren[abs(l)] if l > 0 else -ren[abs(l)] for l in c] for c in cls]
+        nvars = max(ren.values())
     if rng.random() < 0.2:
         rng.shuffle(Y)
     messy = rng.random() < 0.15
@@ -280,7 +294,8 @@ def one(seed, options, stats):
             os.unlink(fname)
             return
         X = pick_x(rng, nvars)
-    write_qdimacs(fname, nvars, cls, X, rng)
+    ren = sparse_ids(seed, nvars)
+    write_qdimacs(fname, nvars, cls, X, rng, ren)
     out_v = fname[:-len(".qdimacs")] + "_skolem.v"
     opts = gen_opts(rng)
     if gen == "parity":
@@ -299,8 +314,9 @@ def one(seed, options, stats):
     if rng.random() < options.inject:
         fault = rng.choice(["raise", "exit", "abort"])
         env = dict(os.environ, MANTHAN_UNIQUE_FAULT=fault)
-    print("Seed %d gen=%s vars=%d cls=%d |X|=%d%s: %s" % (
-        seed, gen, nvars, len(cls), len(X), " fault=" + fault if fault else "", shlex.join(cmd)))
+    print("Seed %d gen=%s vars=%d cls=%d |X|=%d%s%s: %s" % (
+        seed, gen, nvars, len(cls), len(X), " sparse" if ren else "", " fault=" + fault if fault else "",
+        shlex.join(cmd)))
     sys.stdout.flush()
     if os.path.exists(out_v):
         os.unlink(out_v)
