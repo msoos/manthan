@@ -1,4 +1,4 @@
-# Manthan, with its bugs fixed: the learning only slows it down
+# Manthan, with its bugs fixed
 
 Manthan (CAV 2020, ICCAD 2021) reads a QDIMACS formula ∀X ∃Y F(X,Y) and writes Skolem functions
 Y = f(X) as Verilog. Its central idea is to learn candidate functions from samples, then repair them
@@ -7,10 +7,9 @@ with counterexamples. This fork of [meelgroup/manthan](https://github.com/meelgr
 
 The results show that on the papers' benchmarks the learning only slows Manthan down. Starting from
 constant functions, with no sampling or learning at all, solves more formulas than the papers'
-method. Not only the code is wrong: the benchmark set has duplicates too (below). Of its 609
-files only 554 are distinct formulas
-([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)), so every number here
-counts each formula once, out of 554.
+method. Not only the code is wrong: the benchmark set has duplicates: of its 609
+files only 554 are distinct formulas, see
+[meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27).
 
 ## Learning Claim vs Trivial Constant Starting Functions
 
