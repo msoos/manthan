@@ -727,9 +727,19 @@ def deep(fn, *args):
             res["e"] = e
     old = sys.getrecursionlimit()
     sys.setrecursionlimit(max(old, 2000000))
-    threading.stack_size(1 << 30)
-    t = threading.Thread(target=run)
-    t.start()
+    # under a small address-space limit (ulimit -v) a 1 GB stack cannot be mapped
+    for size in (1 << 30, 1 << 28, 1 << 26):
+        threading.stack_size(size)
+        t = threading.Thread(target=run)
+        try:
+            t.start()
+            break
+        except RuntimeError:
+            continue
+    else:
+        threading.stack_size(0)
+        sys.setrecursionlimit(old)
+        raise MemoryError("cannot start a big-stack thread")
     t.join()
     threading.stack_size(0)
     sys.setrecursionlimit(old)
