@@ -11,10 +11,11 @@ method. Not only the code is wrong: the benchmark set has duplicates: of its 609
 files only 554 are distinct formulas, see
 [meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27).
 
-## Learning Claim vs Trivial Constant Starting Functions
+Throughout in this system, "Manthan" refers to the ICCAD 2021 version (called
+Manthan2 in that paper, branch `origin/manthan2`), the basis of this fork and
+of our paper. "Old Manthan" is the CAV 2020 version.
 
-Here "Manthan" is the ICCAD 2021 version (called Manthan2 in that paper, branch `origin/manthan2`),
-the basis of this fork and of our paper. "Old Manthan" is the CAV 2020 version.
+## Learning Claim vs Trivial Constant Starting Functions
 
 We added a new option, `--startfn learn|0|1`, which sets the starting
 functions. Either learned from samples (the default and the papers' main method), or the trivial
