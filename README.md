@@ -37,7 +37,7 @@ The papers' counts cannot be trusted. The papers report no independent check of 
 Manthan2 as released (September 2021, d4fc32e) reports success on wrong or malformed Skolem
 functions, due to bugs, as listed below.
 
-## How wrong counts were reported in the papers
+## How wrong counts were reported, leading to erroneous results and conclusions
 
 Manthan2 checks its candidate functions f(X) with one SAT query, the error formula: is there an X
 for which some Y satisfies F(X,Y), but Y′ = f(X) does not? If the query is SAT, its counterexample
