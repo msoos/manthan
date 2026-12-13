@@ -17,7 +17,7 @@ counts each formula once, out of 554.
 `--startfn learn|0|1` sets the starting functions: learned from samples (the default and the
 papers' method), or constant 0 or 1 for every variable. Everything after that is the same.
 
-| | solved in 1 h | outputs checked |
+| | solved in 1h | outputs checked |
 |-|---------------|-----------------|
 | fixed, `--startfn learn` (the papers' method) | **147** | yes |
 | fixed, `--startfn 0` | **170** | yes |
