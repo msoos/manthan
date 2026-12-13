@@ -13,8 +13,9 @@ files only 554 are distinct formulas, see
 
 ## Learning Claim vs Trivial Constant Starting Functions
 
-`--startfn learn|0|1` sets the starting functions: learned from samples (the default and the
-papers' method), or constant 0 or 1 for every variable. Everything after that is the same.
+We added a new options, `--startfn learn|0|1`, which sets the starting
+functions. Ether learned from samples (the default and the papers' main method), or the trivial
+constant 0 or 1 function for every variable. Results:
 
 | | solved in 1h | outputs checked |
 |-|---------------|-----------------|
