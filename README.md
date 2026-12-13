@@ -94,7 +94,8 @@ marks bugs in our own fixes.
 We fixed these to give Manthan the best possible state to work from. These crashes would
 otherwise lower the numbers solved above. However, these types of mistakes are normal coding
 errors, and may not have been caught unless a specific QDIMACS was generated. Fixing them
-allows us to state the resuls above with confidence.
+allows us to state the resuls above with confidence. We do NOT consider these issues that the
+authors should have caught. We fixed them purely to make the tool work in its best shape possible.
 
 - C1: ABC's Verilog reader overwrites its stack when it reads one bit of a multi-bit wire
   (`o_bus0[10]`), which Manthan's output does throughout.
