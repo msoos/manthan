@@ -95,21 +95,22 @@ marks bugs in our own fixes.
 - W8: a fallback re-enables direct repair of self-substituted variables, which makes loops that W3's
   guard misses. [selfsub-fallback-loop](bugs-found/selfsub-fallback-loop)
 
-### Malformed output
+### Malformed output (4 of 6 reported as success)
 
-- M1: self-substitution output uses modules and wires it never writes.
+- M1: self-substitution output uses modules and wires it never writes. **Reported as success.**
   [selfsub-output-missing-modules](bugs-found/selfsub-output-missing-modules)
-- M2: with `--apply-unates 0`, unate outputs read wires that are never driven.
+- M2: with `--apply-unates 0`, unate outputs read wires that are never driven. **Reported as success.**
   [unate-wire-undeclared](bugs-found/unate-wire-undeclared)
-- M3: a formula with no clauses gives `assign out = ;`.
+- M3: a formula with no clauses gives `assign out = ;`. The run fails.
   [empty-formula-empty-assign](bugs-found/empty-formula-empty-assign)
 - M4: 2021: stripping the repaired variable from its repair term misses some cases, leaving a loop or
-  garbage. [2021-self-literal-strip-cycle](bugs-found/old-code/2021-self-literal-strip-cycle),
+  garbage. In the loop case the run crashes writing the output. [2021-self-literal-strip-cycle](bugs-found/old-code/2021-self-literal-strip-cycle),
   [2021-self-literal-strip-substring](bugs-found/old-code/2021-self-literal-strip-substring)
 - M5: 2021: when every variable is unate or unique, the output file holds a file path instead of
-  Verilog, yet success is reported. [2021-all-unate-no-output](bugs-found/old-code/2021-all-unate-no-output),
+  Verilog. **Reported as success.** [2021-all-unate-no-output](bugs-found/old-code/2021-all-unate-no-output),
   [2021-all-unique-no-output](bugs-found/old-code/2021-all-unique-no-output)
 - M6: helper wires of different unique definitions get the same names when variable ids have gaps.
+  **Reported as success** when every variable is unate or unique; otherwise ABC aborts and the run fails.
   [unique-helper-names-collide](bugs-found/unique-helper-names-collide)
 
 ### Crashes and false failures
