@@ -54,6 +54,7 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Full rerun with ebce706: 18 GB per run, 20 nodes x 40 tasks (pbs-scripts b7fbdd6). Re-sync
   `~/manthan` and pbs-scripts on Trillium (no rebuild), then sbatch. Synced; `debugjob
   run-manthan-smoke.slurm` (3109458): split test and 23/23 reproducers PASS on Trillium.
+  Submitted as job 3109490.
 - Fuzzing the current code in one `systemd-run` memory cap.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.
