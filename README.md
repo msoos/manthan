@@ -37,7 +37,7 @@ The papers' benchmark set ([Zenodo record 3892859](https://zenodo.org/record/389
 upstream README) has 609 QDIMACS files, but 55 of them are byte-identical copies of others: only 554
 distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)).
 
-## Papers whose results should be retracted
+## Papers that hould be retracted
 
 - P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
   CAV 2020.
