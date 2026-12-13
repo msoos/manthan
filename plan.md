@@ -50,7 +50,8 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 ## Todo
 - `checkSkolem.py` on 200+ MB outputs: subtraction512 (206 MB) gave no verdict within 3600 s,
   subtraction1024 (730 MB) hit `MemoryError` in the tokenizer (the whole token list is kept).
-- Fuzzing the current code in one `systemd-run` memory cap: running; found W8, C17 (and M6 via neclaftp4001).
+- Fuzzing the current code in one `systemd-run` memory cap: running; found W8, C17, C18 (and M6 via neclaftp4001).
+- Trillium: re-sync `~/manthan` and rebuild open-wbo there (C18 patch), then run the smoke test.
 - Remove the 39 duplicate files from `~/inputfiles/synth` on Trillium, or keep skipping them in the parser.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.

@@ -130,6 +130,8 @@ marks bugs in our own fixes.
   `scripts/test_split.py`
 - C17 (ours): the big-stack thread could not start under a small memory limit. Fuzzer with
   `--memlimit 1000`.
+- C18: open-wbo's partition-based algorithm crashes when no partition holds a soft clause.
+  [openwbo-partmsu3-unpartitioned-soft](bugs-found/openwbo-partmsu3-unpartitioned-soft)
 
 ## How to Build
 
