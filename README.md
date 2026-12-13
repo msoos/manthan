@@ -13,8 +13,11 @@ files only 554 are distinct formulas, see
 
 ## Learning Claim vs Trivial Constant Starting Functions
 
-We added a new options, `--startfn learn|0|1`, which sets the starting
-functions. Ether learned from samples (the default and the papers' main method), or the trivial
+Here "Manthan" is the ICCAD 2021 version (called Manthan2 in that paper, branch `origin/manthan2`),
+the basis of this fork and of our paper. "Old Manthan" is the CAV 2020 version.
+
+We added a new option, `--startfn learn|0|1`, which sets the starting
+functions. Either learned from samples (the default and the papers' main method), or the trivial
 constant 0 or 1 function for every variable. Results:
 
 | | solved in 1h | outputs checked |
@@ -22,8 +25,8 @@ constant 0 or 1 function for every variable. Results:
 | fixed, `--startfn learn` (the papers' method) | **147** | yes |
 | fixed, `--startfn 0` | **170** | yes |
 | fixed, `--startfn 1` | **180** | yes |
-| Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
-| Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
+| Old Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
+| Manthan, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
 
 The papers' counts cannot be trusted. Their outputs were never checked. Manthan as released (September
 2021, d4fc32e) reports success on wrong or malformed Skolem functions, due to bugs, as listed below.
