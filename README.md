@@ -17,8 +17,8 @@ counts each formula once, out of 554.
 `--startfn learn|0|1` sets the starting functions: learned from samples (the default and the
 papers' method), or constant 0 or 1 for every variable. Everything after that is the same.
 
-| | solved in 3600 s | outputs checked |
-|-|------------------|-----------------|
+| | solved in 1 h | outputs checked |
+|-|---------------|-----------------|
 | fixed, `--startfn learn` (the papers' method) | **147** | yes |
 | fixed, `--startfn 0` | **170** | yes |
 | fixed, `--startfn 1` | **180** | yes |
@@ -28,7 +28,7 @@ papers' method), or constant 0 or 1 for every variable. Everything after that is
 The papers' counts cannot be trusted. Their outputs were never checked. Manthan as released (September
 2021, d4fc32e) reports success on wrong Skolem functions (W1, W2, W4–W6 below) and on malformed
 output (M4, M5); W1 and W2 are in the bfss front end that every version uses. They also
-count the 55 duplicate files (below) as separate formulas. Their 3600 s counts are read from the
+count the 55 duplicate files (below) as separate formulas. Their 1 h counts are read from the
 vector data of their cactus plots (Fig. 5 in both): Manthan's 347th formula took 3557 s, Manthan2's
 501st 3481 s. Both papers are in [papers/](papers).
 
