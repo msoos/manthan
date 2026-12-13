@@ -32,12 +32,6 @@ Our runs: 554 distinct formulas, 3600 s timeout, 18 GB memory, every output chec
 claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constants. All runs are in
 [test.md](test.md).
 
-## The benchmark set has duplicates
-
-The papers' benchmark set ([Zenodo record 3892859](https://zenodo.org/record/3892859), linked from the
-upstream README) has 609 QDIMACS files, but 55 of them are byte-identical copies of others: only 554
-distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)).
-
 ## Papers affected
 
 - P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
