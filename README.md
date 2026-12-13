@@ -37,7 +37,7 @@ claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constan
 > P. Golia, F. Slivovsky, S. Roy, K. S. Meel. *Engineering an Efficient Boolean Functional Synthesis
 >  Engine.* ICCAD 2021.
 
-The headline method, learning, does worse than not learning at all (above). Run as released
+The headline method, learning, does worse than not learning at all. Run as released
 (September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
 verification queries come back UNSAT and end the repair loop early, reporting "success",
 leading to incorrect evaluation and incorrect claim about learning.
