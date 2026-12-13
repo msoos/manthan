@@ -26,32 +26,16 @@ papers' method), or constant 0 or 1 for every variable. Everything after that is
 554 distinct formulas, 3600 s, 18 GB, every output checked by `checkSkolem.py`: no wrong claims, no
 crashes. Trillium job 3109490; all runs are in [test.md](test.md).
 
-- A constant start solves 53 formulas that learning does not. Learning solves 17 that neither
-  constant solves.
-- In 52 of those 53, the learned functions send the repair loop into a timeout.
 - Leaving out the formulas where every variable is unate or uniquely defined, so that nothing is
   learned: 72 solved with learning, 95 and 105 with constants.
 - Learning is not faster where all three solve either: 14798 s in total, against 9626 s and
   12913 s.
-- The constant starts lose 55 and 34 runs to memory (ABC reading the error formula at 18 GB),
-  learning 1. Doubling the limit from 9 GB solved none of these: the repaired functions keep
-  growing.
-- The earlier run 3102243 (9 GB, before the W7 and C16 fixes) gave the same picture: 140 against
-  166 and 178.
 
 ## The benchmark set has duplicates
 
 The papers' benchmark set ([Zenodo record 3892859](https://zenodo.org/record/3892859), linked from the
 upstream README) has 609 QDIMACS files, but 55 of them are byte-identical copies of others: only 554
-distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)). One
-formula appears 22 times under different names (`bobtuint04neg_all_bit_differing_from_cycle` and 21
-others), another 8 times. A tool that solves such a formula is credited with it once per copy, so
-the published counts are not counts of distinct problems. The set was evidently never checked for
-this.
-
-Our copy (593 files) also holds 554 distinct formulas.
-[scripts/synth-duplicates.txt](scripts/synth-duplicates.txt) lists the copies, and every number here
-counts each formula once.
+distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)).
 
 ## Papers whose results should be retracted
 
@@ -63,11 +47,10 @@ counts each formula once.
 Their headline method, learning, does worse than not learning at all (above). Run as released
 (September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
 verification queries come back UNSAT and end the repair loop early. It writes circuits that differ
-from the ones it verified, and claims success without writing any output. It never checked its
-own output independently. Their benchmark set counts some formulas many times. The upstream README
-now concedes implementation bugs and that the published numbers could not be reproduced.
+from the ones it verified, and claims success without writing any output. ****************It never checked its
+own output independently**.
 
-## All bugs
+## All bugs uncovered
 
 Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan,
 [bugs-in-checker.md](bugs-in-checker.md) for the upstream checker. Reproducers run with
@@ -148,39 +131,7 @@ marks bugs in our own fixes.
 - C17 (ours): the big-stack thread could not start under a small memory limit. Fuzzer with
   `--memlimit 1000`.
 
-### Build
-
-- B1: `requirements.txt` lists the standard library's `shutil`, so `pip install` fails.
-  [shutil-in-requirements](bugs-found/shutil-in-requirements)
-- B2: the bfss clone pulls a submodule whose repository is gone.
-- B3: a nested submodule URL in unique is stale.
-- B4: the bfss build needs ABC's library first and looks for the wrong binary name.
-- B5: the build scripts used a fixed small `-j`.
-
-### The upstream checker
-
-Every "demonstrated" case is in the `TARGETED` table of
-[scripts/test_checker.py](scripts/test_checker.py); `scripts/test_old_checker.py` runs the old checker
-on them, with known answers.
-
-- K1: a missing, empty or short counterexample file counts as "correct". Found by reading.
-- K2: the first module in the file is taken as the Skolem function, so a wrong function can pass.
-  Demonstrated: `helper_module_first`.
-- K3: ports are bound by position, not name, so a correct function can be judged wrong.
-  Demonstrated: `outputs_swapped_names`.
-- K4: a top module with an output `out` is used as is, unchecked. Found by reading.
-- K5: QDIMACS with double spaces crashes it. Demonstrated: `qdimacs_double_space`.
-- K6: QDIMACS with tabs crashes it. Demonstrated: `qdimacs_tabs`.
-- K7: a bare `c` comment line is parsed as a clause. Demonstrated: `qdimacs_bare_c_comment`.
-- K8: a formula with no clauses fails (M3 again). Demonstrated: `qdimacs_no_clauses`.
-- K9: an equation over 64K characters makes ABC fail on a correct function. Demonstrated:
-  `long_equation_correct`.
-- K10: it uses the same ABC binary and error formula as Manthan's own verification, so ABC bugs hit
-  both.
-- K11: it imports Manthan's own parsers, so their bugs are shared too.
-- K12: it has no second opinion of its own, no simulation and no structural checks.
-
-## Build
+## How to Build
 
 Prerequisites: cmake, gcc, gmp, boost (program_options), zlib.
 
@@ -193,7 +144,7 @@ scripts/build_dependencies_linux.sh
 
 The build applies our patches to ABC and bfss (`dependencies/patches/`).
 
-## Run
+## How to Run
 
 ```bash
 python manthan.py -o out.v input.qdimacs
@@ -205,7 +156,7 @@ python checkSkolem.py --qdimacs input.qdimacs --skolem out.v
 `checkSkolem.py` uses neither ABC nor any Manthan code. It exits 0 for correct functions, 1 for
 incorrect ones and 2 for malformed output. `--help` lists what it checks.
 
-## Testing
+## How to Test
 
 ```bash
 bugs-found/repro.sh bugs-found/<dir>          # one reproducer; prints PASS when the bug is fixed
