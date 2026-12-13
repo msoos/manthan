@@ -56,8 +56,8 @@ this version of Manthan has not, to our knowledge, been made open-source yet.
 
 Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan2,
 [bugs-in-checker.md](bugs-in-checker.md) for the upstream checker. Reproducers run with
-`bugs-found/repro.sh bugs-found/<dir>` (2021 code: `bugs-found/old-code/repro-2021.sh`). "Ours"
-marks bugs in our own fixes.
+`bugs-found/repro.sh bugs-found/<dir>` (2021 code: `bugs-found/old-code/repro-2021.sh`).
+[bugs-found.md](bugs-found.md) also lists the bugs we caught in our own fixes.
 
 ### Wrong answers reported as success
 
@@ -75,8 +75,6 @@ marks bugs in our own fixes.
   [2021-self-literal-premature-unsat](bugs-found/old-code/2021-self-literal-premature-unsat)
 - W6: 2021: uniquely defined variables read Y instead of Y′ in the error formula, hiding
   counterexamples. [2021-unique-reads-y-premature-unsat](bugs-found/old-code/2021-unique-reads-y-premature-unsat)
-- W7 (ours): splitting long lines for ABC negated clauses that start with a negative literal.
-  [split-negated-long-clause](bugs-found/split-negated-long-clause)
 - W8: a fallback re-enables direct repair of self-substituted variables, which makes loops that W3's
   guard misses. [selfsub-fallback-loop](bugs-found/selfsub-fallback-loop)
 
@@ -131,14 +129,6 @@ authors should have caught. We fixed them purely to make the tool work in its be
 - C12: the repair iteration limit was ignored. Found by reading.
 - C13: tabs or double spaces in QDIMACS crash three separate parsers.
   [qdimacs-whitespace](bugs-found/qdimacs-whitespace), [qdimacs-whitespace-2](bugs-found/qdimacs-whitespace-2)
-- C14 (ours): the self-substitution loop guard parsed Verilog recursively and hit Python's recursion
-  limit. [selfsub-deep-nesting-recursion](bugs-found/selfsub-deep-nesting-recursion)
-- C15 (ours): an exception in the unique-extraction child deleted the parent's temp dir.
-  [unique-child-exception-deletes-tempdir](bugs-found/unique-child-exception-deletes-tempdir)
-- C16 (ours): splitting long lines recursed per nesting level and took quadratic time.
-  `scripts/test_split.py`
-- C17 (ours): the C14 fix runs the parser in a thread with a 1 GB stack, which cannot start under a
-  small memory limit. Fuzzer with `--memlimit 1000`.
 - C18: open-wbo's partition-based algorithm crashes when no partition holds a soft clause.
   [openwbo-partmsu3-unpartitioned-soft](bugs-found/openwbo-partmsu3-unpartitioned-soft)
 
