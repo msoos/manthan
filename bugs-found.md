@@ -49,7 +49,7 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 
 | # | Bug | Sev | Origin | Fixed | Reproducer |
 |---|-----|-----|--------|-------|------------|
-| C1 | ABC `Ver_ParseLookupSuffix` passes `unsigned*` to `st__lookup`, which writes 8 bytes: stack smash on bused Verilog. 4 of 6 bundled benchmarks died. | CRASH | ABC; exposed by Kuldeep's bused Verilog adcd402 | ours e675e8c (`abc-ver-suffix-lookup.diff`) | `abc-ver-suffix-stack-smash` |
+| C1 | ABC `Ver_ParseLookupSuffix` passes `unsigned*` to `st__lookup`, which writes 8 bytes into a 4-byte variable and overwrites the stack. It happens on every read of one bit of a multi-bit wire (`o_bus0[10]`), and Manthan packs X and Y into 128-bit wires. 4 of 6 bundled benchmarks died. | CRASH | ABC; exposed when Kuldeep packed X and Y into multi-bit wires, adcd402 | ours e675e8c (`abc-ver-suffix-lookup.diff`) | `abc-ver-suffix-stack-smash` |
 | C2 | ABC's Verilog reader takes a whole equation as one token of ≤64K chars: "Ver_StreamGetWord(): The buffer size is exceeded" / "Cannot read the equation for wN". 39 instances in cluster run 876346. Kuldeep's `_wrap_assign` (06aa1a4) only wraps lines, which does not help. | FALSE-FAIL | 2021 | ours bb81e89 (long assigns split into ≤20K-char wires) | `abc-64k-equation-limit` |
 | C3 | Decision tree with a single class: `treepaths` IndexError. | CRASH | 2020 (992d9d3) | ours 134e2f6 | `tree-single-class-indexerror` |
 | C4 | Unsatisfiable F: sampler returns 0 samples, `learnCandidate` IndexError. Any function is a Skolem function then. | CRASH | 2021 | ours bb81e89 | `unsat-formula-no-samples` |
@@ -62,7 +62,7 @@ circuit; **CRASH** = run dies; **FALSE-FAIL** = run reports failure on a solvabl
 | C11 | Every run exited 0, including `failed` runs: cluster scripts cannot tell failure from success. | FALSE-SUCCESS | 2021 | ours e675e8c | any failing run; `repro.sh` checks the exit code |
 | C12 | `--maxrepairitr` limit check removed: the repair loop ignores the limit. | HANG | Kuldeep af3ebf8 | ours e675e8c | — |
 | C13 | QDIMACS with tabs, double spaces or indented lines: three separate parsers (`parse`, `convert_verilog`, the sampler CNF via string replace) and the rewritten prefix (`startswith("a")`) split on single spaces, giving a ValueError, KeyError or 0 samples. | CRASH / FALSE-FAIL | 2021; prefix rewrite Kuldeep 67aecf1 | ours 5bae2f4 | `qdimacs-whitespace`, `qdimacs-whitespace-2` |
-| C14 | Our selfsub loop guard (`y_dependents`) and our checker parse Verilog recursively. Every repair nests a function two parentheses deeper, so after ~100 repairs of one variable Manthan dies with `RecursionError` (3 runs in Trillium debug job 3101397). | CRASH | ours bb81e89 (guard); checker | ours ae20c7d: parsing runs on a big-stack thread | `selfsub-deep-nesting-recursion` (FAIL before: `RecursionError`) |
+| C14 | Our selfsub loop guard (`y_dependents`) and our checker parse Verilog recursively. Every repair nests a function two parentheses deeper, so after ~100 repairs of one variable Manthan dies with `RecursionError` (3 runs in Trillium debug job 3101397). | CRASH | ours bb81e89 (guard); checker | ours ae20c7d: parsing runs in a thread with a 1 GB stack | `selfsub-deep-nesting-recursion` (FAIL before: `RecursionError`) |
 | C15 | Our forked unique-extraction child caught only MemoryError. When `itp` throws (e.g. `RuntimeError: Caught an unknown exception!` on running out of memory), the child exits normally, Python's exit cleanup deletes the run temp dir the parent still uses, and the parent crashes with `FileNotFoundError` (small-seq-fixpoint-10 in job 3101397). | CRASH | ours 3e5c9a4 | ours ae20c7d: the child always leaves via `os._exit` | `unique-child-exception-deletes-tempdir` (fault injected with `MANTHAN_UNIQUE_FAULT=raise`; the old code has no hook). Natural trigger, **memory-dependent**: small-seq-fixpoint-10 `--startfn 0` under `ulimit -v 1500000` |
 | C16 | The same split recursed once per nesting level and rescanned the expression at every level: deeply repaired functions crashed with `RecursionError` (20 runs in run 3102243) and a 193 KB, 20000-deep expression took 274 s. | CRASH | ours bb81e89 | ours ebce706: one linear left-to-right pass, no recursion (0.01 s) | property test in `scripts/test_split.py` |
 | C17 | Our `deep()` (C14) asks for a 1 GB thread stack. Under an address-space limit of about 1 GB (`ulimit -v`, the fuzzer's `--memlimit 1000`) the thread cannot start, and the checker and the selfsub guard die with "can't start new thread". | CRASH | ours ae20c7d | ours f20839c: fall back to 256 MB, then 64 MB, else MemoryError | fuzzer with `--memlimit 1000` |
@@ -91,7 +91,7 @@ Origin: 2021 = d4fc32e, 2023 = 738b1cd (base of master-msoos).
 | `np.int` removed in numpy ≥ 1.24 | 2021 | Kuldeep a65dbdd |
 | Empty Y-feature set: float index, IndexError | 2021 | Kuldeep 3b0fede |
 | 2023 `repair()`: a core with only the repaired var gives an empty beta, assertion | 2023, master-msoos | Kuldeep 52c88f6 |
-| Temp files `<tmp>/<inputname>_*` and `strash.txt`, `o.txt` in CWD: parallel runs of the same instance clobber each other | 2021, 2023 | Kuldeep a65dbdd, fafcd1b; Mate c2990da, 44ecf1d (partly: `_skolem.v`, `_errorformula.v` still per name) |
+| Temp files `<tmp>/<inputname>_*` and `strash.txt`, `o.txt` in CWD: parallel runs of the same instance overwrite each other's files | 2021, 2023 | Kuldeep a65dbdd, fafcd1b; Mate c2990da, 44ecf1d (partly: `_skolem.v`, `_errorformula.v` still per name) |
 | open-wbo / picosat / cmsat exit codes unchecked: picosat failing = "Gk SAT" | 2021, 2023 | Mate cba4da2 (all); Kuldeep a65dbdd (partly) |
 
 Introduced in Kuldeep's commits and fixed by him before cb1a1e7: `--verb` default None raised TypeError (a65dbdd → dfb6922);
@@ -101,7 +101,7 @@ assign moved out of its `if` (06aa1a4 → a5c0681, again 6ae15a0 → 8d7ad34); w
 Introduced in Kuldeep's commits and still in cb1a1e7 (all fixed by us above): self-substitution output and loops (M1, W3;
 3b0fede, a8ec77b, d599166); unates substituted into the formula that is verified, so unate soundness rests entirely on
 bfss (67aecf1) while bfss became the unate engine (a8ec77b; W1, W2); `maxrepairitr` check removed (C12, af3ebf8);
-"failed" with exit 0 (C11, 52e71c3); bused Verilog exposing the ABC stack smash (C1, adcd402); prefix/p-line rewrite
+"failed" with exit 0 (C11, 52e71c3); multi-bit wires exposing the ABC stack overwrite (C1, adcd402); prefix/p-line rewrite
 (C6, C13, 67aecf1); `_vardetails` next to the input (C10, a8ec77b).
 
 Open, from reading only: `--weightedmaxsat` hard weight `numVar+100` can be below the sum of soft weights.

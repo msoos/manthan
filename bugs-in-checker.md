@@ -36,7 +36,7 @@ both `module … (` and `);` as a port list, so a module written on one line is 
 
 | # | Problem |
 |---|---------|
-| K10 | It uses the same ABC binary (`file_generation_cex`) and the same error-formula construction as Manthan's own `verify()`. ABC bugs hit both, e.g. the `Ver_ParseLookupSuffix` stack smash on bused Verilog (C1) with the unpatched ABC. |
+| K10 | It uses the same ABC binary (`file_generation_cex`) and the same error-formula construction as Manthan's own `verify()`. ABC bugs hit both, e.g. the `Ver_ParseLookupSuffix` stack overwrite when reading one bit of a multi-bit wire (C1) with the unpatched ABC. |
 | K11 | It imports Manthan's own `src.preprocess.parse` and `src.convert_verilog._wrap_assign`, so parsing bugs are shared too. |
 | K12 | There is no second opinion: no simulation and no structural checks of its own. Everything structural is left to ABC's reader, so the result only says "ABC failed", never what is wrong. |
 

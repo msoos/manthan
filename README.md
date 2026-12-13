@@ -98,7 +98,8 @@ marks bugs in our own fixes.
 
 ### Crashes and false failures
 
-- C1: ABC's Verilog reader smashes its stack on bused Verilog.
+- C1: ABC's Verilog reader overwrites its stack when it reads one bit of a multi-bit wire
+  (`o_bus0[10]`), which Manthan's output does throughout.
   [abc-ver-suffix-stack-smash](bugs-found/abc-ver-suffix-stack-smash)
 - C2: ABC's Verilog reader cannot read an equation over 64K characters.
   [abc-64k-equation-limit](bugs-found/abc-64k-equation-limit)
@@ -128,8 +129,8 @@ marks bugs in our own fixes.
   [unique-child-exception-deletes-tempdir](bugs-found/unique-child-exception-deletes-tempdir)
 - C16 (ours): splitting long lines recursed per nesting level and took quadratic time.
   `scripts/test_split.py`
-- C17 (ours): the big-stack thread could not start under a small memory limit. Fuzzer with
-  `--memlimit 1000`.
+- C17 (ours): the C14 fix runs the parser in a thread with a 1 GB stack, which cannot start under a
+  small memory limit. Fuzzer with `--memlimit 1000`.
 - C18: open-wbo's partition-based algorithm crashes when no partition holds a soft clause.
   [openwbo-partmsu3-unpartitioned-soft](bugs-found/openwbo-partmsu3-unpartitioned-soft)
 
