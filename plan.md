@@ -51,7 +51,8 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 ## Todo
 - neclaftp2002 and neclaftp4001 (~730 MB, cheap to debug): ABC `Abc_ObjAddFanin` assertion on
   the error formula, all 3 configs (reports failure, not success).
-- Re-sync `~/manthan` on Trillium, rerun the debugjob, then the full run (`debug=0`).
+- Full rerun with ebce706: 18 GB per run, 20 nodes x 40 tasks (pbs-scripts b7fbdd6). Re-sync
+  `~/manthan` and pbs-scripts on Trillium (no rebuild), then sbatch.
 - Fuzzing the current code in one `systemd-run` memory cap.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.
