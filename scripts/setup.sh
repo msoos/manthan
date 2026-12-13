@@ -50,7 +50,6 @@ detect_os() {
   uname_out="$(uname -s)"
   case "$uname_out" in
     Linux*) echo "linux" ;;
-    Darwin*) echo "macos" ;;
     MINGW*|MSYS*|CYGWIN*) echo "windows" ;;
     *) echo "unknown" ;;
   esac
@@ -120,9 +119,6 @@ build_from_source() {
   case "$(detect_os)" in
     linux)
       ./scripts/build_dependencies_linux.sh
-      ;;
-    macos)
-      ./scripts/build_dependencies_macos.sh
       ;;
     windows)
       bash ./scripts/build_dependencies_windows.sh

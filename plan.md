@@ -53,4 +53,3 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Fuzzing the current code in one `systemd-run` memory cap.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
   origin/manthan2: counts of wrong/no-output claims per version.
-- `build_dependencies_macos.sh`: apply the bfss patches too.
