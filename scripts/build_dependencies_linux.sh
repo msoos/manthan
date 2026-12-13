@@ -211,6 +211,9 @@ echo "c building picosat"
 echo "c building open-wbo"
 (
   cd "$DEPS_DIR/open-wbo"
+  for p in "$DEPS_DIR"/patches/openwbo-*.diff; do
+    git apply --reverse --check "$p" 2>/dev/null || git apply "$p"
+  done
   make clean || true
   make -j"$(nproc)" \
     CFLAGS="-O3 -Wall -Wno-parentheses -std=c++11 -DNSPACE=Glucose -DSOLVERNAME=\\\"Glucose4.1\\\" -DVERSION=core -I$DEPS_DIR/open-wbo/solvers/glucose4.1" \

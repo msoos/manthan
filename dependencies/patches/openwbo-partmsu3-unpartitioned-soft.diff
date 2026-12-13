@@ -1,0 +1,18 @@
+diff --git a/algorithms/Alg_PartMSU3.cc b/algorithms/Alg_PartMSU3.cc
+index 84d980c..3ac37d7 100644
+--- a/algorithms/Alg_PartMSU3.cc
++++ b/algorithms/Alg_PartMSU3.cc
+@@ -83,7 +83,12 @@ int PartMSU3::chooseAlgorithm() {
+     algorithm = _ALGORITHM_MSU3_;
+   else {
+     createGraph();
+-    if (nPartitions() <= 1) {
++    int partitioned_soft = 0;
++    for (int i = 0; i < nPartitions(); ++i)
++      partitioned_soft += nPartitionSoft(i);
++    // PartMSU3 only ever assumes soft clauses that sit in a partition: with none
++    // there it reads an empty guide tree, with some missing it ignores them
++    if (nPartitions() <= 1 || partitioned_soft != maxsat_formula->nSoft()) {
+       algorithm = _ALGORITHM_MSU3_;
+     } else {
+       if ((float)nPartitions() / maxsat_formula->nSoft() > PARTITION_RATIO)

@@ -1,0 +1,1 @@
+--seed 710062 --multiclass 1 --lexmaxsat 0 --apply-unates 0 --weightedsampling 0 --maxsamples 58
