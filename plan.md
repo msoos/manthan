@@ -41,12 +41,16 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - Fuzzer re-triggers C14 (parity generator) and C15 (`MANTHAN_UNIQUE_FAULT` injection).
 
 ## WIP
-- Second debugjob with the fixed `creator_manthan.sh` (node-local work dir, unbuffered logs,
-  `timeout` killing the process group).
+- Full run 3102243 (593 files, 3600 s): 140/174/178 solved and verified; 9 wrong claims found
+  by the checker = W7 (our split), fixed with C16 in ebce706. Rerun needed for the 11 inputs with
+  2000+-literal clauses and the 20 C16 crashes, or the whole run.
+- 101 false failures from the 9 GB limit: ABC segfaults reading the error formula (87, all at
+  >=7 GB) and open-wbo without an answer (14). Same limit for all configs, but they hit the
+  constant starts most (selfsub makes big formulas).
 
 ## Todo
-- neclaftp2002: ABC `Abc_ObjAddFanin` assertion on the error formula, all 3 configs (reports
-  failure, not success).
+- neclaftp2002 and neclaftp4001 (~730 MB, cheap to debug): ABC `Abc_ObjAddFanin` assertion on
+  the error formula, all 3 configs (reports failure, not success).
 - Re-sync `~/manthan` on Trillium, rerun the debugjob, then the full run (`debug=0`).
 - Fuzzing the current code in one `systemd-run` memory cap.
 - Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
