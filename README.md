@@ -37,7 +37,7 @@ The papers' counts cannot be trusted. The papers report no independent check of 
 Manthan2 as released (September 2021, d4fc32e) reports success on wrong or malformed Skolem
 functions, due to bugs, as listed below.
 
-### How wrong functions were reported as correct
+## How wrong counts were reported in the papers
 
 Manthan2 checks its candidate functions f(X) with one SAT query, the error formula: is there an X
 for which some Y satisfies F(X,Y), but Y′ = f(X) does not? If the query is SAT, its counterexample
@@ -54,8 +54,7 @@ reported as correct. In Manthan2 as released (September 2021, d4fc32e) three bug
 - W4: if ABC crashes or is killed during the check, the missing counterexample is read as UNSAT.
 
 The error formula is Manthan2's only check of its result, and the papers report no independent
-check. A run that ended this way was therefore counted as solved. `checkSkolem.py` shares no code
-with Manthan2 or ABC; on the W5 and W6 reproducers it reports the output as INCORRECT.
+check. A run that ended this way was therefore counted as solved.
 
 ## Papers affected
 
