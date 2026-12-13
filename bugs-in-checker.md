@@ -1,4 +1,4 @@
-# Bugs and gaps in Kuldeep's checker
+# Bugs and gaps in the upstream checker
 
 Subject: `checkSkolem.py` as of `origin/manthan2` (cb1a1e7; added as `src/checkSkolem.py` in a65dbdd, moved
 to the root in 0d11a0f). The 2021 code (d4fc32e) had no output checker at all.
@@ -42,7 +42,7 @@ both `module … (` and `);` as a port list, so a module written on one line is 
 
 ## What it does catch
 
-To be fair, these were checked and are **not** bugs:
+These were checked and are **not** bugs:
 
 - **Combinational loops are rejected.** ABC's reader runs `NetworkCheck: Network contains a combinational loop` and fails, so the checker reports ERROR (exit 1). This holds for loops through instances too (`malformed/cycle`, `malformed/self`, `malformed/inst_cycle`).
 - **The other malformed circuits from our self-test are rejected, as ERROR.** Covered: double drivers, undeclared nets, a function reading a Y, a missing output, an assigned input, wrong instance arity, an out-of-range bit, missing `endmodule`, a 2-bit constant.
@@ -50,4 +50,4 @@ To be fair, these were checked and are **not** bugs:
   - Two of these (double driver, assigned input) are rejected only because ABC hits an assertion (`Abc_ObjAddFanin`).
 - **On well-formed circuits its semantic check is right.** It agreed with brute force on all 161 non-empty planted instances (77 correct, 84 incorrect).
 
-So its main failures are the vacuous "no cex = correct" (K1) and verifying the wrong module or wrong port binding (K2, K3). Our `checkSkolem.py` replaces it: it uses no ABC, binds ports by name, checks loops and structure itself, uses CaDiCaL for the SAT check and cross-checks by simulation. Exit codes are 0/1/2 for CORRECT/INCORRECT/MALFORMED.
+So its main failures are treating "no cex" as correct (K1) and verifying the wrong module or wrong port binding (K2, K3). Our `checkSkolem.py` replaces it: it uses no ABC, binds ports by name, checks loops and structure itself, uses CaDiCaL for the SAT check and cross-checks by simulation. Exit codes are 0/1/2 for CORRECT/INCORRECT/MALFORMED.

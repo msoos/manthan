@@ -8,7 +8,7 @@ every bug we found and checks every output independently.
 
 The results show that on the papers' benchmarks the learning only slows Manthan2 down. Starting from
 constant functions, with no sampling or learning at all, solves more formulas than the papers'
-method. Not only the code is wrong: the benchmark set has duplicates: of its 609
+method. The benchmark set also has duplicates: of its 609
 files only 554 are distinct formulas, see
 [meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27).
 
@@ -29,8 +29,9 @@ constant 0 or 1 function for every variable. Results:
 | Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
 | Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
 
-The papers' counts cannot be trusted. Their outputs were never checked. Manthan2 as released (September
-2021, d4fc32e) reports success on wrong or malformed Skolem functions, due to bugs, as listed below.
+The papers' counts cannot be trusted. The papers report no independent check of the outputs, and
+Manthan2 as released (September 2021, d4fc32e) reports success on wrong or malformed Skolem
+functions, due to bugs, as listed below.
 
 Our runs: 554 distinct formulas, 3600 s timeout, 18 GB memory, every output checked by `checkSkolem.py`: no wrong
 claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constants. All runs are in
@@ -87,7 +88,7 @@ Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan2,
 - M3: a formula with no clauses gives `assign out = ;`. The run fails.
   [empty-formula-empty-assign](bugs-found/empty-formula-empty-assign)
 - M4: 2021: stripping the repaired variable from its repair term misses some cases, leaving a loop or
-  garbage. In the loop case the run crashes writing the output. [2021-self-literal-strip-cycle](bugs-found/old-code/2021-self-literal-strip-cycle),
+  a malformed expression. In the loop case the run crashes writing the output. [2021-self-literal-strip-cycle](bugs-found/old-code/2021-self-literal-strip-cycle),
   [2021-self-literal-strip-substring](bugs-found/old-code/2021-self-literal-strip-substring)
 - M5: 2021: when every variable is unate or unique, the output file holds a file path instead of
   Verilog. **Reported as success.** [2021-all-unate-no-output](bugs-found/old-code/2021-all-unate-no-output),
@@ -101,7 +102,7 @@ Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan2,
 We fixed these to give Manthan2 the best possible state to work from. These crashes would
 otherwise lower the numbers solved above. However, these types of mistakes are normal coding
 errors, and may not have been caught unless a specific QDIMACS was generated. Fixing them
-allows us to state the resuls above with confidence. We do NOT consider these issues that the
+allows us to state the results above with confidence. We do NOT consider these issues that the
 authors should have caught. We fixed them purely to make the tool work in its best shape possible.
 
 - C1: ABC's Verilog reader overwrites its stack when it reads one bit of a multi-bit wire

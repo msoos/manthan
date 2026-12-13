@@ -29,7 +29,7 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
 - 2021 code run directly (`scripts/fuzz_old_manthan.py`, compat diff in
   `bugs-found/old-code/`): wrong answers claimed as converged, caused by
   faulty "UNSAT" verification queries (W5, W6), plus cyclic and missing output (M4, M5).
-- `bugs-in-checker.md`: Kuldeep's checker run on known-answer cases
+- `bugs-in-checker.md`: the upstream checker run on known-answer cases
   (`scripts/test_old_checker.py`).
 - Fuzzer runs memory-limited (`--memlimit`); memouts are kept for triage, not counted
   as bugs.
@@ -50,7 +50,8 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
   affected; the 11 "open-wbo did not produce o.txt" runs were at 15.8-17 GB of 18 GB (memory, not
   C18). At most 149/172/182. neclaftp2002 with the fix: `s CORRECT` at 1617 s locally.
 - Fuzzing done: ~5000 runs, found W8, C17, C18 (and M6 via neclaftp4001), all fixed; last ~2000 clean.
-- No old-version wrong-claim counts: the code behind the papers' numbers was never released.
+- No old-version wrong-claim counts: to our knowledge the code behind the papers'
+  numbers was not released.
 
 ## Todo
 - `checkSkolem.py` on 200+ MB outputs: subtraction512 (206 MB) gave no verdict within 3600 s,
