@@ -28,8 +28,10 @@ from src.logging_utils import cprint
 
 def unique_function(qdimacs_list, Xvar, Yvar, dg, Unates):
 
-	offset = 5*(len(Yvar)+len(Xvar))+100
 	UniqueChecker = DefinabilityChecker(qdimacs_list,Yvar)
+	# getDefinition numbers helper nodes from max(offset, its own top variable): starting below that, every
+	# definition gets the same utemp names. 5*(|X|+|Y|) is below it when variable ids have gaps.
+	offset = max(5*(len(Yvar)+len(Xvar)), UniqueChecker.max_variable)+100
 	UniqueVars = []
 	unique_def_lines = []
 	declare_wire_lines = []
