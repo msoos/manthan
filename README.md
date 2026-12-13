@@ -1,19 +1,19 @@
-# Manthan, with its bugs fixed
+# Manthan2, with its bugs fixed
 
-Manthan (CAV 2020, ICCAD 2021) reads a QDIMACS formula ∀X ∃Y F(X,Y) and writes Skolem functions
-Y = f(X) as Verilog. Its central idea is to learn candidate functions from samples, then repair them
-with counterexamples. This fork of [meelgroup/manthan](https://github.com/meelgroup/manthan) (from
-`origin/manthan2`, cb1a1e7) fixes every bug we found and checks every output independently.
+Manthan2 (ICCAD 2021), the successor of Manthan (CAV 2020), reads a QDIMACS formula ∀X ∃Y F(X,Y) and
+writes Skolem functions Y = f(X) as Verilog. Its central idea is to learn candidate functions from
+samples, then repair them with counterexamples. This fork of
+[meelgroup/manthan](https://github.com/meelgroup/manthan) (from `origin/manthan2`, cb1a1e7) fixes
+every bug we found and checks every output independently.
 
-The results show that on the papers' benchmarks the learning only slows Manthan down. Starting from
+The results show that on the papers' benchmarks the learning only slows Manthan2 down. Starting from
 constant functions, with no sampling or learning at all, solves more formulas than the papers'
 method. Not only the code is wrong: the benchmark set has duplicates: of its 609
 files only 554 are distinct formulas, see
 [meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27).
 
-Throughout in this system, "Manthan" refers to the ICCAD 2021 version (called
-Manthan2 in that paper, branch `origin/manthan2`), the basis of this fork and
-of our paper. "Old Manthan" is the CAV 2020 version.
+Manthan2 is the ICCAD 2021 version (branch `origin/manthan2`), the basis of this fork and of our
+paper. Manthan is the CAV 2020 version.
 
 ## Learning Claim vs Trivial Constant Starting Functions
 
@@ -26,10 +26,10 @@ constant 0 or 1 function for every variable. Results:
 | fixed, `--startfn learn` (the papers' method) | **147** | yes |
 | fixed, `--startfn 0` | **170** | yes |
 | fixed, `--startfn 1` | **180** | yes |
-| Old Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
-| Manthan, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
+| Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
+| Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
 
-The papers' counts cannot be trusted. Their outputs were never checked. Manthan as released (September
+The papers' counts cannot be trusted. Their outputs were never checked. Manthan2 as released (September
 2021, d4fc32e) reports success on wrong or malformed Skolem functions, due to bugs, as listed below.
 
 Our runs: 554 distinct formulas, 3600 s timeout, 18 GB memory, every output checked by `checkSkolem.py`: no wrong
@@ -42,7 +42,7 @@ claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constan
 >  Engine.* ICCAD 2021.
 
 The headline method, learning, does worse than not learning at all. Run as released
-(September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
+(September 2021, d4fc32e), Manthan2 also reports success on wrong Skolem functions: faulty
 verification queries come back UNSAT and end the repair loop early, reporting "success",
 leading to incorrect evaluation and incorrect claim about learning.
 
@@ -54,7 +54,7 @@ this version of Manthan has not, to our knowledge, been made open-source yet.
 
 ## Bugs found
 
-Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan,
+Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan2,
 [bugs-in-checker.md](bugs-in-checker.md) for the upstream checker. Reproducers run with
 `bugs-found/repro.sh bugs-found/<dir>` (2021 code: `bugs-found/old-code/repro-2021.sh`). "Ours"
 marks bugs in our own fixes.
@@ -100,14 +100,14 @@ marks bugs in our own fixes.
 
 ### Crashes and false failures
 
-We fixed these to give Manthan the best possible state to work from. These crashes would
+We fixed these to give Manthan2 the best possible state to work from. These crashes would
 otherwise lower the numbers solved above. However, these types of mistakes are normal coding
 errors, and may not have been caught unless a specific QDIMACS was generated. Fixing them
 allows us to state the resuls above with confidence. We do NOT consider these issues that the
 authors should have caught. We fixed them purely to make the tool work in its best shape possible.
 
 - C1: ABC's Verilog reader overwrites its stack when it reads one bit of a multi-bit wire
-  (`o_bus0[10]`), which Manthan's output does throughout.
+  (`o_bus0[10]`), which Manthan2's output does throughout.
   [abc-ver-suffix-stack-smash](bugs-found/abc-ver-suffix-stack-smash)
 - C2: ABC's Verilog reader cannot read an equation over 64K characters.
   [abc-64k-equation-limit](bugs-found/abc-64k-equation-limit)
@@ -123,7 +123,7 @@ authors should have caught. We fixed them purely to make the tool work in its be
   [unique-selector-overlap-unused-var](bugs-found/unique-selector-overlap-unused-var)
 - C8: avy's proof validation fails and aborts the process.
   [avy-proof-validate-abort](bugs-found/avy-proof-validate-abort)
-- C9: bfss crashes and Manthan exits 0 with no output.
+- C9: bfss crashes and Manthan2 exits 0 with no output.
   [preprocess-error-exits-0](bugs-found/preprocess-error-exits-0)
 - C10: bfss writes fixed file names into the working directory, so parallel runs overwrite each
   other. No deterministic reproducer.
@@ -164,7 +164,7 @@ python checkSkolem.py --qdimacs input.qdimacs --skolem out.v
 
 `manthan.py` exits 0 only when it finishes with functions written. `--startfn` is above.
 
-`checkSkolem.py` uses neither ABC nor any Manthan code. It exits 0 for correct functions, 1 for
+`checkSkolem.py` uses neither ABC nor any Manthan2 code. It exits 0 for correct functions, 1 for
 incorrect ones and 2 for malformed output. `--help` lists what it checks.
 
 ## How to Test
