@@ -46,12 +46,13 @@ Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/re
   `scripts/synth-duplicates.txt` and meelgroup/manthan#27), 0 wrong claims, 0
   crashes. README and `test.md` use it. 18 GB solved none of the 9 GB memory failures: the
   constant starts' repaired functions keep growing.
+- No rerun after M6, W8, C18: in 3109490's logs only neclaftp2002/4001 (M6, all three configs) are
+  affected; the 11 "open-wbo did not produce o.txt" runs were at 15.8-17 GB of 18 GB (memory, not
+  C18). At most 149/172/182. neclaftp2002 with the fix: `s CORRECT` at 1617 s locally.
+- Fuzzing done: ~5000 runs, found W8, C17, C18 (and M6 via neclaftp4001), all fixed; last ~2000 clean.
+- No old-version wrong-claim counts: the code behind the papers' numbers was never released.
 
 ## Todo
 - `checkSkolem.py` on 200+ MB outputs: subtraction512 (206 MB) gave no verdict within 3600 s,
   subtraction1024 (730 MB) hit `MemoryError` in the tokenizer (the whole token list is kept).
-- Fuzzing the current code in one `systemd-run` memory cap: running; found W8, C17, C18 (and M6 via neclaftp4001).
-- Trillium: re-sync `~/manthan` and rebuild open-wbo there (C18 patch), then run the smoke test.
 - Remove the 39 duplicate files from `~/inputfiles/synth` on Trillium, or keep skipping them in the parser.
-- Larger `fuzz_old_manthan.py` runs on 2021, 2023 (738b1cd) and Kuldeep's
-  origin/manthan2: counts of wrong/no-output claims per version.
