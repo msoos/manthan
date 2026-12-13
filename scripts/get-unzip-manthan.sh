@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch a Trillium manthan job's results, unxz them, load into manthan.sqlite3. Usage: get-unzip-manthan.sh <jobid>
+# Fetch a Trillium manthan job's results and load them into manthan.sqlite3. Usage: get-unzip-manthan.sh <jobid>
 
 set -euo pipefail
 set -x
@@ -23,7 +23,5 @@ else
   rsync -aP "trillium:/scratch/msoos/outfiles/out-manthan-${id}-*" .
 fi
 
-find out-manthan-"${id}"-*/ -type f -name '*.xz' -print0 \
-  | xargs -0 -r -P "$(nproc)" -n 1 unxz
-
+# no unxz: learn logs reach 1+ GB each, get_data_manthan.py reads the .xz files directly
 ./get_data_manthan.py --files "out-manthan-${id}-*/*"
