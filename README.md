@@ -19,11 +19,11 @@ papers' method), or constant 0 or 1 for every variable. Everything after that is
 
 | | solved in 3600 s | outputs checked |
 |-|------------------|-----------------|
-| Manthan, CAV 2020 paper | ~~347~~ claimed | no: the code reports success on wrong answers |
-| Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: the code reports success on wrong answers |
-| this fork, `--startfn learn` (the papers' method) | **147** | yes |
-| this fork, `--startfn 0` | **170** | yes |
-| this fork, `--startfn 1` | **180** | yes |
+| fixed, `--startfn learn` (the papers' method) | **147** | yes |
+| fixed, `--startfn 0` | **170** | yes |
+| fixed, `--startfn 1` | **180** | yes |
+| Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
+| Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
 
 The papers' counts cannot be trusted. Their outputs were never checked. Manthan as released (September
 2021, d4fc32e) reports success on wrong Skolem functions (W1, W2, W4–W6 below) and on malformed
