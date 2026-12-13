@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Parse creator_manthan.sh results (out-manthan-<job>-<N>/) into manthan.sqlite3, table `manthan`.
-Usage: get_data_manthan.py [--files 'out-manthan-<job>-*/*'] [--recreate | --reparse]"""
+Reads plain or .xz files, no need to unxz. Usage: get_data_manthan.py [--files 'out-manthan-<job>-*/*'] [--recreate | --reparse]"""
 
 import argparse
 import glob
+import lzma
+import multiprocessing
 import os
 import re
 import sqlite3
+import subprocess
 
 STAMP = re.compile(r"^c \[(\w+)\] \[([\d.]+)s\] (.*)$")
 
@@ -35,12 +38,43 @@ COLUMNS = [
 ]
 
 
+def opener(path):
+    if os.path.exists(path):
+        return open(path, errors="replace")
+    if os.path.exists(path + ".xz"):
+        return lzma.open(path + ".xz", "rt", errors="replace")
+    return None
+
+
 def read(path):
-    try:
-        with open(path, errors="replace") as f:
-            return f.read()
-    except FileNotFoundError:
+    f = opener(path)
+    if f is None:
         return None
+    with f:
+        return f.read()
+
+
+KEEP = re.compile(r"^c \[manthan\]|Error|Exception|bad_alloc|Cannot allocate|\] (finished|failed)\s*$")
+
+
+def read_log(path):
+    # learn logs reach 1+ GB of per-variable chatter: keep only the lines parse_log and classify use
+    f = opener(path)
+    if f is None:
+        return ""
+    with f:
+        return "".join(line for line in f if KEEP.search(line))
+
+
+def size(path):
+    if os.path.exists(path):
+        return os.path.getsize(path)
+    if os.path.exists(path + ".xz"):
+        out = subprocess.run(["xz", "--robot", "--list", path + ".xz"], capture_output=True, text=True).stdout
+        for line in out.splitlines():
+            if line.startswith("totals"):
+                return int(line.split()[4])
+    return None
 
 
 def parse_time(text, r):
@@ -127,7 +161,8 @@ def classify(r, log):
         r["status"] = "finished"
     elif r["signal"] in (14, 9) or r.get("exit_code") in (124, 137):
         r["status"] = "timeout"
-    elif re.search(r"MemoryError|bad_alloc|Cannot allocate memory", log) or r["signal"] in (6, 11):
+    # open-wbo past the address-space limit dies without writing its answer file
+    elif re.search(r"MemoryError|bad_alloc|Cannot allocate memory|open-wbo did not produce", log) or r["signal"] in (6, 11):
         r["status"] = "memout?"
     elif failed:
         r["status"] = "failed"
@@ -143,7 +178,7 @@ def parse_run(dirname, fname):
     r = {"dirname": os.path.basename(dirname), "fname": fname,
          "job": int(m.group(1)) if m else None, "cfg": int(m.group(2)) if m else None}
     parse_time(read(base + ".timeout_manthan"), r)
-    log = read(base + ".out_manthan") or ""
+    log = read_log(base + ".out_manthan")
     parse_log(log, r)
     ver = read(base + ".out_verify")
     if ver is None:
@@ -151,10 +186,13 @@ def parse_run(dirname, fname):
     else:
         mv = re.search(r"^s (\w+)", ver, re.M)
         r["verified"] = mv.group(1) if mv else "CHECK-UNKNOWN"
-    v = base + ".v"
-    r["out_bytes"] = os.path.getsize(v) if os.path.exists(v) else None
+    r["out_bytes"] = size(base + ".v")
     classify(r, log)
     return r
+
+
+def parse_run_star(a):
+    return parse_run(*a)
 
 
 def open_db(path, recreate):
@@ -180,13 +218,11 @@ def main():
 
     runs = set()
     for f in glob.glob(args.files):
-        if f.endswith(".xz"):
-            continue
-        m = re.match(r"(.+)\.(out_manthan|timeout_manthan)$", os.path.basename(f))
+        m = re.match(r"(.+)\.(out_manthan|timeout_manthan)(\.xz)?$", os.path.basename(f))
         if m:
             runs.add((os.path.dirname(f), m.group(1)))
     if not runs:
-        print("No runs matched %s (unxz first)" % args.files)
+        print("No runs matched %s" % args.files)
         exit(1)
 
     conn = open_db(args.db, args.recreate)
@@ -196,13 +232,12 @@ def main():
     existing = set(conn.execute("SELECT dirname, fname FROM manthan"))
     names = [c for c, _ in COLUMNS]
     sql = "INSERT INTO manthan (%s) VALUES (%s)" % (", ".join(names), ", ".join("?" * len(names)))
+    todo = [(d, fname) for d, fname in sorted(runs) if (os.path.basename(d), fname) not in existing]
     new = 0
-    for d, fname in sorted(runs):
-        if (os.path.basename(d), fname) in existing:
-            continue
-        r = parse_run(d, fname)
-        conn.execute(sql, [r.get(c) for c in names])
-        new += 1
+    with multiprocessing.Pool() as pool:
+        for r in pool.imap_unordered(parse_run_star, todo, chunksize=4):
+            conn.execute(sql, [r.get(c) for c in names])
+            new += 1
     conn.commit()
     print("Parsed %d new runs into %s" % (new, args.db))
     for row in conn.execute("SELECT dirname, fname, verified, out_bytes FROM manthan WHERE wrong_claim = 1"):

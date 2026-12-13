@@ -169,65 +169,75 @@ _SPLIT_LIMIT = 20000  # ABC's Verilog reader takes a whole equation as one token
 _split_counter = [0]
 
 
-def _strip_outer_parens(e):
-	e = e.strip()
-	while e.startswith("(") and e.endswith(")"):
-		depth = 0
-		for i, ch in enumerate(e):
-			depth += ch == "("
-			depth -= ch == ")"
-			if depth == 0 and i != len(e) - 1:
-				return e
-		e = e[1:-1].strip()
-	return e
+_GROUP_LIMIT = 5000
 
 
-def _top_level_split(e):
+def _new_wire(content, out):
+	_split_counter[0] += 1
+	name = "split_%d" % _split_counter[0]
+	out.append("wire %s;\nassign %s = %s;\n" % (name, name, content))
+	return name
+
+
+def _top_level_terms(e, op):
 	depth = 0
-	ops = set()
-	cuts = []
+	terms, prev = [], 0
 	for i, ch in enumerate(e):
 		if ch == "(":
 			depth += 1
 		elif ch == ")":
 			depth -= 1
-		elif depth == 0 and ch in "|&^":
-			ops.add(ch)
-			cuts.append(i)
-	if len(ops) != 1:
-		return None, None
-	terms, prev = [], 0
-	for c in cuts:
-		terms.append(e[prev:c].strip())
-		prev = c + 1
+		elif depth == 0 and ch == op:
+			terms.append(e[prev:i].strip())
+			prev = i + 1
 	terms.append(e[prev:].strip())
-	return ops.pop(), terms
+	return terms
+
+
+def _split_flat(e, out, ops="|^&"):
+	# cut at the lowest-precedence top-level operator (Verilog: ~ > & > ^ > |), so each piece keeps its meaning
+	if len(e) <= _SPLIT_LIMIT:
+		return e
+	for k, op in enumerate(ops):
+		terms = _top_level_terms(e, op)
+		if len(terms) > 1:
+			break
+	else:
+		raise ValueError("cannot split a %d-char Verilog expression for ABC" % len(e))
+	terms = [_split_flat(t, out, ops[k + 1:]) for t in terms]
+	while True:
+		chunks, cur, size = [], [], 0
+		for t in terms:
+			if cur and size + len(t) + 5 > _SPLIT_LIMIT:
+				chunks.append(cur)
+				cur, size = [], 0
+			cur.append(t)
+			size += len(t) + 5
+		chunks.append(cur)
+		if len(chunks) == 1:
+			return (" %s " % op).join("(%s)" % t for t in terms)
+		terms = [_new_wire((" %s " % op).join("(%s)" % t for t in c), out) for c in chunks]
 
 
 def _split_expr(e, out):
-	if len(e) <= _SPLIT_LIMIT:
-		return e
-	inner = _strip_outer_parens(e)
-	if inner.startswith("~"):
-		return "~(" + _split_expr(inner[1:], out) + ")"
-	op, terms = _top_level_split(inner)
-	if op is None:
-		raise ValueError("cannot split a %d-char Verilog expression for ABC" % len(e))
-	terms = [_split_expr(t, out) for t in terms]
-	chunks, cur = [], []
-	for t in terms:
-		if cur and sum(len(x) + 3 for x in cur) + len(t) > _SPLIT_LIMIT:
-			chunks.append(cur)
-			cur = []
-		cur.append(t)
-	chunks.append(cur)
-	names = []
-	for chunk in chunks:
-		_split_counter[0] += 1
-		name = "split_%d" % _split_counter[0]
-		out.append("wire %s;\nassign %s = %s;\n" % (name, name, (" %s " % op).join("(%s)" % t for t in chunk)))
-		names.append(name)
-	return _split_expr((" %s " % op).join(names), out)
+	# one left-to-right pass: every closed (...) group longer than _GROUP_LIMIT becomes a wire.
+	# Linear and without recursion: repaired functions nest thousands of levels deep.
+	buf, opens = [], []
+	for ch in e:
+		if ch == "(":
+			opens.append(len(buf))
+			buf.append(ch)
+		elif ch == ")":
+			start = opens.pop()
+			if len(buf) - start > _GROUP_LIMIT:
+				content = "".join(buf[start + 1:])
+				del buf[start:]
+				buf.extend(_new_wire(_split_flat(content, out), out))
+			else:
+				buf.append(ch)
+		else:
+			buf.append(ch)
+	return _split_flat("".join(buf), out)
 
 
 def split_long_assigns(text):

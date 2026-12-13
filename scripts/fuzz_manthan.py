@@ -128,6 +128,28 @@ def gen_parity(rng):
     return y, cls, list(range(1, k + 1))
 
 
+def gen_wide(rng):
+    """One clause of 2300+ literals, longer than the 20000 chars at which Verilog assigns are split for
+    ABC, often starting with a negative literal. Its z vars are pinned to +-x1 (unique, no repairs) and
+    one z = x1 and one z = -x1 appear positively, so it always holds. yf, yg need repair."""
+    k = rng.randint(1, 3)
+    yf, yg = k + 1, k + 2
+    n = rng.randint(2300, 3000)
+    zs = list(range(k + 3, k + 3 + n))
+    cls = [[yf, yg, 1], [-yf, -yg]]
+    lits = []
+    for i, z in enumerate(zs):
+        x = 1 if i == 0 or (i > 1 and rng.random() < 0.5) else -1
+        cls += [[z, -x], [-z, x]]
+        lits.append(z if i < 2 else z * rng.choice([1, -1]))
+    rng.shuffle(lits)
+    if rng.random() < 0.7:
+        j = next(i for i, l in enumerate(lits) if l < 0)
+        lits[0], lits[j] = lits[j], lits[0]
+    cls.append(lits)
+    return zs[-1], cls, list(range(1, k + 1))
+
+
 def pick_x(rng, nvars):
     all_vars = list(range(1, nvars + 1))
     if rng.choice([True, False]):
@@ -245,11 +267,13 @@ def run(cmd, maxtime, env=None):
 def one(seed, options, stats):
     rng = random.Random(seed)
     fname = unique_file("fuzzTest")
-    gen = options.gen or rng.choice(["brummayer", "brummayer", "planted", "parity"])
+    gen = options.gen or rng.choice(["brummayer", "brummayer", "planted", "parity", "wide"])
     if gen == "planted":
         nvars, cls, X = gen_planted(rng)
     elif gen == "parity":
         nvars, cls, X = gen_parity(rng)
+    elif gen == "wide":
+        nvars, cls, X = gen_wide(rng)
     else:
         nvars, cls = gen_brummayer(rng, fname)
         if nvars < 2:
@@ -262,6 +286,11 @@ def one(seed, options, stats):
     if gen == "parity":
         # unique extraction would define y1 outright; the selfsub check must come after deep nesting
         opts += ["--unique", "0", "--selfsubthres", str(rng.randint(110, 200))]
+        if rng.random() < 0.8:
+            opts += ["--startfn", rng.choice(["0", "1"])]
+    if gen == "wide":
+        # repairs over thousands of z vars would time out; learning tends to guess yf, yg right
+        opts += ["--unique", "1"]
         if rng.random() < 0.8:
             opts += ["--startfn", rng.choice(["0", "1"])]
     cmd = [PY, "manthan.py", "--verb", "1"] + opts + ["-o", out_v, fname]
@@ -336,7 +365,7 @@ def main():
     p.add_option("--maxtime", type=int, default=60)
     p.add_option("--startfn", action="store_true", default=False, help="also fuzz --startfn")
     p.add_option("--memlimit", type=int, default=2000, help="address-space limit per run, MB")
-    p.add_option("--gen", choices=["brummayer", "planted", "parity"], help="only this generator")
+    p.add_option("--gen", choices=["brummayer", "planted", "parity", "wide"], help="only this generator")
     p.add_option("--inject", type=float, default=0.1,
                  help="probability of making unique extraction's child fail (MANTHAN_UNIQUE_FAULT)")
     options, _ = p.parse_args()
