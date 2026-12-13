@@ -12,7 +12,7 @@ files only 554 are distinct formulas
 ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)), so every number here
 counts each formula once, out of 554.
 
-## Learning against constant starting functions
+## Learning Claim vs Trivial Constant Starting Functions
 
 `--startfn learn|0|1` sets the starting functions: learned from samples (the default and the
 papers' method), or constant 0 or 1 for every variable. Everything after that is the same.
