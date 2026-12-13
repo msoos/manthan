@@ -47,7 +47,7 @@ distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/i
 Their headline method, learning, does worse than not learning at all (above). Run as released
 (September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
 verification queries come back UNSAT and end the repair loop early. It writes circuits that differ
-from the ones it verified, and claims success without writing any output. ****************It never checked its
+from the ones it verified, and claims success without writing any output. *It never checked its
 own output independently**.
 
 ## All bugs uncovered
