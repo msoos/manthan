@@ -91,6 +91,11 @@ marks bugs in our own fixes.
 
 ### Crashes and false failures
 
+We fixed these to give Manthan the best possible state to work from. These crashes would
+otherwise lower the numbers solved above. However, these types of mistakes are normal coding
+errors, and may not have been caught unless a specific QDIMACS was generated. Fixing them
+allows us to state the resuls above with confidence.
+
 - C1: ABC's Verilog reader overwrites its stack when it reads one bit of a multi-bit wire
   (`o_bus0[10]`), which Manthan's output does throughout.
   [abc-ver-suffix-stack-smash](bugs-found/abc-ver-suffix-stack-smash)
