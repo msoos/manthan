@@ -37,7 +37,7 @@ The papers' benchmark set ([Zenodo record 3892859](https://zenodo.org/record/389
 upstream README) has 609 QDIMACS files, but 55 of them are byte-identical copies of others: only 554
 distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/issues/27)).
 
-## Papers that hould be retracted
+## Papers affected
 
 - P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
   CAV 2020.
@@ -46,9 +46,7 @@ distinct formulas ([meelgroup/manthan#27](https://github.com/meelgroup/manthan/i
 
 Their headline method, learning, does worse than not learning at all (above). Run as released
 (September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
-verification queries come back UNSAT and end the repair loop early. It writes circuits that differ
-from the ones it verified, and claims success without writing any output. *It never checked its
-own output independently**.
+verification queries come back UNSAT and end the repair loop early, reporting "success".
 
 ## All bugs uncovered
 
