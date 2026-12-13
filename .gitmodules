@@ -8,3 +8,4 @@
 	path = dependencies/bfss
 	url = https://github.com/meelgroup/bfss
 	branch = fix-macos-build
+	ignore = dirty

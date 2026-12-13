@@ -9,3 +9,6 @@ dependencies/cmsgen/
 dependencies/open-wbo/
 dependencies/picosat-src/
 dependencies/unique/
+dependencies/manthan-preprocess/
+dependencies/picosat/
+out-manthan-*/
