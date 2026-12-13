@@ -26,20 +26,11 @@ constant 0 or 1 function for every variable. Results:
 | Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
 
 The papers' counts cannot be trusted. Their outputs were never checked. Manthan as released (September
-2021, d4fc32e) reports success on wrong Skolem functions (W1, W2, W4–W6 below) and on malformed
-output (M4, M5); W1 and W2 are in the bfss front end that every version uses. They also
-count the 55 duplicate files (below) as separate formulas. Their 1 h counts are read from the
-vector data of their cactus plots (Fig. 5 in both): Manthan's 347th formula took 3557 s, Manthan2's
-501st 3481 s. Both papers are in [papers/](papers).
+2021, d4fc32e) reports success on wrong or malformed Skolem functions, due to bugs, as listed below.
 
-Our runs: 554 distinct formulas, 3600 s, 18 GB, every output checked by `checkSkolem.py`: no wrong
+Our runs: 554 distinct formulas, 3600 s timeout, 18 GB memory, every output checked by `checkSkolem.py`: no wrong
 claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constants. All runs are in
 [test.md](test.md).
-
-- Leaving out the formulas where every variable is unate or uniquely defined, so that nothing is
-  learned: 72 solved with learning, 95 and 105 with constants.
-- Learning is not faster where all three solve either: 14798 s in total, against 9626 s and
-  12913 s.
 
 ## The benchmark set has duplicates
 
@@ -58,7 +49,7 @@ Their headline method, learning, does worse than not learning at all (above). Ru
 (September 2021, d4fc32e), Manthan also reports success on wrong Skolem functions: faulty
 verification queries come back UNSAT and end the repair loop early, reporting "success".
 
-## All bugs uncovered
+## Bugs found
 
 Details, origin and fix of each: [bugs-found.md](bugs-found.md) for Manthan,
 [bugs-in-checker.md](bugs-in-checker.md) for the upstream checker. Reproducers run with
