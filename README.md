@@ -54,6 +54,30 @@ that differ from the ones it verified, and claims success without writing any ou
 checked its own output independently. See [bugs-found.md](bugs-found.md). The upstream README now
 concedes implementation bugs and that the published numbers could not be reproduced.
 
+The headline idea of both papers, learning the candidate functions from samples, hurts. With every
+bug fixed and every output checked by `checkSkolem.py`, starting from constant functions (no
+sampling, no learning, everything after that the same) solves more:
+
+| `--startfn` | solved, verified | PAR2 (s) |
+|-------------|------------------|----------|
+| learn (the papers' method) | 140 | 5545 |
+| 0 | 174 | 5136 |
+| 1 | 178 | 5078 |
+
+593 instances, 3600 s, Trillium job 3102243 ([test.md](test.md)).
+
+- A constant start solves 66 instances that learning does not. Learning solves 16 that neither
+  constant solves.
+- In 61 of those 66, the learned functions send the repair loop into a timeout.
+- Leaving out the instances where every variable is unate or uniquely defined, so that nothing is
+  learned: 67 solved with learning, 101 and 104 with constants.
+- Learning is not faster where all three solve either: 9817 s in total, against 6391 s and 10016 s.
+- The memory limit was 9 GB per run, and 101 runs failed by exceeding it, nearly all of them with
+  constant starts. So the gap is, if anything, larger.
+- 11 inputs gave no valid result because of a bug in our own fix (W7 in
+  [bugs-found.md](bugs-found.md), caught by the checker), and 20 runs crashed on C16. A rerun with
+  both fixed and an 18 GB limit is job 3109490.
+
 - P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
   CAV 2020.
 - P. Golia, F. Slivovsky, S. Roy, K. S. Meel. *Engineering an Efficient Boolean Functional Synthesis
