@@ -29,13 +29,33 @@ constant 0 or 1 function for every variable. Results:
 | Manthan, CAV 2020 paper | ~~347~~ claimed | no: due to bugs, reports success on wrong answers |
 | Manthan2, ICCAD 2021 paper | ~~501~~ claimed | no: due to bugs, reports success on wrong answers |
 
+Our runs: 554 distinct formulas, 3600 s timeout, 18 GB memory, every output checked by `checkSkolem.py`: no wrong
+claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constants. All runs are in
+[test.md](test.md).
+
 The papers' counts cannot be trusted. The papers report no independent check of the outputs, and
 Manthan2 as released (September 2021, d4fc32e) reports success on wrong or malformed Skolem
 functions, due to bugs, as listed below.
 
-Our runs: 554 distinct formulas, 3600 s timeout, 18 GB memory, every output checked by `checkSkolem.py`: no wrong
-claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constants. All runs are in
-[test.md](test.md).
+### How wrong functions were reported as correct
+
+Manthan2 checks its candidate functions f(X) with one SAT query, the error formula: is there an X
+for which some Y satisfies F(X,Y), but Y′ = f(X) does not? If the query is SAT, its counterexample
+drives the next repair. If it is UNSAT, there is no counterexample: the repair loop stops and the
+run reports the functions as correct.
+
+So any bug that makes this query UNSAT when it should be SAT ends the run with a wrong answer
+reported as correct. In Manthan2 as released (September 2021, d4fc32e) three bugs do this:
+
+- W5: the variable being repaired still reads itself in its repair, so the error formula has no
+  consistent value on the repaired region, and that region drops out of every later check.
+- W6: uniquely defined variables read Y instead of Y′ in the error formula, which hides
+  counterexamples.
+- W4: if ABC crashes or is killed during the check, the missing counterexample is read as UNSAT.
+
+The error formula is Manthan2's only check of its result, and the papers report no independent
+check. A run that ended this way was therefore counted as solved. `checkSkolem.py` shares no code
+with Manthan2 or ABC; on the W5 and W6 reproducers it reports the output as INCORRECT.
 
 ## Papers affected
 
@@ -44,8 +64,8 @@ claims, no crashes. PAR2 is 5346 s with learning, 5016 s and 4902 s with constan
 
 The headline method, learning, does worse than not learning at all. Run as released
 (September 2021, d4fc32e), Manthan2 also reports success on wrong Skolem functions: faulty
-verification queries come back UNSAT and end the repair loop early, reporting "success",
-leading to incorrect evaluation and incorrect claim about learning.
+verification queries come back UNSAT and end the repair loop early, reporting "success"
+(see above), leading to incorrect evaluation and incorrect claim about learning.
 
 > P. Golia, S. Roy, K. S. Meel. *Manthan: A Data-Driven Approach for Boolean Function Synthesis.*
 >  CAV 2020.
