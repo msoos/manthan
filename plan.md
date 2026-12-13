@@ -5,7 +5,7 @@ Goal: show whether Manthan's learned candidate functions matter, which needs
 (3) a cluster run with learned / constant-0 / constant-1 starting functions,
 every output verified.
 
-Branch: `master-fixes`, from Kuldeep's latest (`origin/manthan2`, cb1a1e7).
+Branch: `master` of msoos/manthan (was `master-fixes`; the old fork master is `master-old`), from Kuldeep's latest (`origin/manthan2`, cb1a1e7).
 Bug list: `bugs-found.md`; reproducers in `bugs-found/`, run with `bugs-found/repro.sh <dir>`.
 
 ## Done

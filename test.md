@@ -7,9 +7,9 @@ files), every written output checked with `checkSkolem.py`. "Solved" means the c
 
 | Job | Kind | Code | Setup | Result |
 |-----|------|------|-------|--------|
-| 3109490 | full run | master-fixes ebce706 (W7, C16 fixed) | 593 files × 3, 3600 s + 3600 s check, 18 GB, 20 nodes × 40 | submitted 2026-12-13, running |
+| 3109490 | full run | master ebce706 (W7, C16 fixed) | 593 files × 3, 3600 s + 3600 s check, 18 GB, 20 nodes × 40 | submitted 2026-12-13, running |
 | 3109458 | smoke (`debugjob run-manthan-smoke.slurm`) | ebce706 | `scripts/test_split.py` and all 23 `bugs-found` reproducers | `SMOKE OK`, 23/23 PASS |
-| 3102243 | full run | master-fixes 3a1973f | 593 files × 3, 3600 s + 3600 s check, 9 GB, 10 nodes × 80 | below |
+| 3102243 | full run | master 3a1973f | 593 files × 3, 3600 s + 3600 s check, 9 GB, 10 nodes × 80 | below |
 | 3101919 | debugjob | 3a1973f | 80 files × 3, 300 s | 14/22/22 solved, 0 wrong claims, 0 crashes |
 | 3101397 | debugjob | df45d96 | 80 files × 3, 300 s | 14/21/22 solved, 0 wrong claims; found C14, C15 |
 

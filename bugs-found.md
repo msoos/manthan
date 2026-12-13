@@ -1,6 +1,6 @@
 # Bugs found in Manthan
 
-Fixed in: **ours** = branch `master-fixes`; **Kuldeep's** = his commits on `origin/master` / `origin/manthan2`;
+Fixed in: **ours** = branch `master` of msoos/manthan (was `master-fixes`); **Kuldeep's** = his commits on `origin/master` / `origin/manthan2`;
 **Mate (master-msoos)** = the Jan 2026 linking fixes on `master-msoos`.
 
 Baseline: d4fc32e (2021-09-22, the Manthan2 merge), which `origin/master` and `origin/manthan2` fork from.
@@ -113,7 +113,7 @@ memory-outs are not bugs unless they cause such a claim.
 | 860498 | early master-msoos | 3600s | 94 | 220 "Error in running file generation cex" (dynamic `libabc.so` not loadable; Mate changed the linking in 297135c, 4045f17; all binaries are static now); numpy MemoryError in generateSamples (run stopped with an error, no false claim seen) |
 | 864426 | master-msoos | 3600s | 106 | 352 "Error in running file generation cex" (same linking issue) |
 | 876346 | master-msoos 80fd81b, static ABC | 7200s | 142 | 348 timeouts; 39 strash failures, traced to C2; 19 "could not synthesize" |
-| 3101397 | master-fixes df45d96, debugjob, 80 files × learn/0/1 | 300s | 14/21/22, all verified | 0 wrong claims; C14, C15 found; neclaftp2002 fails in all 3 configs on an ABC `Abc_ObjAddFanin` assertion reading the error formula (open); ceiling256's 66 MB output not checked within 300s |
-| 3102243 | master-fixes 3a1973f, full run, 593 files × learn/0/1 | 3600s | 140/174/178, all verified | 9 wrong claims, all caught by the checker: W7. 20 crashes: C16. 14 open-wbo runs out of memory (~8.4 GB peak vs the 9 GB limit) and writes no answer: false failures. Unique extraction's child crashed (signal 6/11, `itp` exception) on several large instances; handled since C15 |
+| 3101397 | master df45d96, debugjob, 80 files × learn/0/1 | 300s | 14/21/22, all verified | 0 wrong claims; C14, C15 found; neclaftp2002 fails in all 3 configs on an ABC `Abc_ObjAddFanin` assertion reading the error formula (open); ceiling256's 66 MB output not checked within 300s |
+| 3102243 | master 3a1973f, full run, 593 files × learn/0/1 | 3600s | 140/174/178, all verified | 9 wrong claims, all caught by the checker: W7. 20 crashes: C16. 14 open-wbo runs out of memory (~8.4 GB peak vs the 9 GB limit) and writes no answer: false failures. Unique extraction's child crashed (signal 6/11, `itp` exception) on several large instances; handled since C15 |
 
 None of the runs before 3101397 verified their outputs, so their "solved" counts are unchecked (see W1, W2, W4).
